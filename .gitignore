@@ -4,6 +4,7 @@
 work/
 results/
 .nextflow.log*
+*.log
 
 # Datos genómicos
 *.vcf
