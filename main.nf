@@ -10,6 +10,7 @@
 
 include { PRS_MENDEL } from './workflows/prs_mendel'
 
+
 workflow {
     main:
     PRS_MENDEL()
