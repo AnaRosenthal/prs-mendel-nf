@@ -1,59 +1,42 @@
 /*
-    INPUT_CHECK: validates the samplesheet and emits [ meta, vcf ] for each row.
+    INPUT_CHECK
+    Reads and validates the samplesheet.
     Required columns: sampleset, vcf
-    Relative paths are resolved relative to the samplesheet folder.
+    Emits a channel with the structure [ meta, vcf ]
 */
 
 workflow INPUT_CHECK {
 
     take:
-    samplesheet
+    samplesheet_path    // path to the samplesheet CSV
 
     main:
-    def csv_file = file(samplesheet, checkIfExists: true)
-    ch_vcf = channel.fromList( parseSamplesheet(csv_file) )
+
+    def samplesheet = file(samplesheet_path, checkIfExists: true)
+
+    ch_vcf = channel
+        .fromPath(samplesheet)
+        .splitCsv(header: true)
+        .map { row ->
+
+            // Both columns are required
+            if (!row.sampleset || !row.vcf) {
+                error "ERROR: The samplesheet needs the columns 'sampleset' and 'vcf', with no empty values. Problem in row: ${row}"
+            }
+
+            // VCF paths are relative to the folder containing the samplesheet
+            def vcf = samplesheet.parent.resolve(row.vcf.trim())
+
+            if (!vcf.exists()) {
+                error "ERROR: VCF file not found: ${vcf}"
+            }
+            if (!(vcf.name.endsWith('.vcf') || vcf.name.endsWith('.vcf.gz'))) {
+                error "ERROR: ${vcf.name} must end in .vcf or .vcf.gz"
+            }
+
+            [ [id: row.sampleset.trim()], vcf ]
+        }
 
     emit:
-    vcf = ch_vcf   // [ [id: sampleset], vcf ]
-}
-
-def parseSamplesheet(csv_file) {
-
-    def rows = csv_file.splitCsv(header: true)
-
-    if (!rows) {
-        error "ERROR: Samplesheet '${csv_file}' has no data rows"
-    }
-
-    def missing = ['sampleset', 'vcf'] - rows[0].keySet()
-    if (missing) {
-        error "ERROR: Samplesheet '${csv_file}' is missing required column(s): ${missing.join(', ')}"
-    }
-
-    def ids = rows.collect { row -> row.sampleset?.trim() }
-    if (ids.size() != ids.unique().size()) {
-        error "ERROR: Duplicated 'sampleset' values in samplesheet: ${ids}"
-    }
-
-    return rows.collect { row ->
-        def sampleset = row.sampleset?.trim()
-        def vcf_name  = row.vcf?.trim()
-
-        if (!sampleset || !vcf_name) {
-            error "ERROR: Empty 'sampleset' or 'vcf' field in row: ${row}"
-        }
-        if (!sampleset.matches('[A-Za-z0-9_.-]+')) {
-            error "ERROR: Invalid sampleset '${sampleset}'. Use only letters, digits, '_', '.' or '-'"
-        }
-        if (!(vcf_name.endsWith('.vcf') || vcf_name.endsWith('.vcf.gz'))) {
-            error "ERROR: '${vcf_name}' must end in .vcf or .vcf.gz"
-        }
-
-        def vcf = csv_file.parent.resolve(vcf_name)
-        if (!vcf.exists()) {
-            error "ERROR: VCF file not found for sampleset '${sampleset}': ${vcf}"
-        }
-
-        [ [id: sampleset], vcf ]
-    }
+    vcf = ch_vcf    // [ [id: sampleset], vcf ]
 }
