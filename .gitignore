@@ -1,23 +1,18 @@
-# Nextflow caches y logs
+# Nextflow cache, logs and work directory
 .nextflow/
-.nextflow.*
+.nextflow.log*
 work/
 results/
-.nextflow.log*
-*.log
 
-# Datos genómicos
+# Genomic data (small test files are not included)
 *.vcf
 *.vcf.gz
+*.vcf.gz.tbi
 *.bcf
 *.bam
 *.sam
-*.txt
-*.txt.gz
-*.csv
 !test_data/*.vcf
-!test_data/*.csv
 
-# Python y entornos
+# Python
 __pycache__/
 *.pyc
