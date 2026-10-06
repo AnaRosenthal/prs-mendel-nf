@@ -24,9 +24,13 @@ workflow {
 
 
     publish:
-    standardized_vcf    = PRS_MENDEL.out.standardized_vcf
-    vcf_stats           = PRS_MENDEL.out.vcf_stats
+    standardized_vcf = PRS_MENDEL.out.standardized_vcf
+    vcf_stats        = PRS_MENDEL.out.vcf_stats
+    qc_vcf           = PRS_MENDEL.out.qc_vcf
+    qc_logs          = PRS_MENDEL.out.qc_logs
+    vcf_stats_qc     = PRS_MENDEL.out.vcf_stats_qc
 }
+
 
 // Published output location
 output {
@@ -34,6 +38,15 @@ output {
         path 'standardized'
     }
     vcf_stats {
+        path 'characterization'
+    }
+    qc_vcf {
+        path 'qc'
+    }
+    qc_logs {
+        path 'qc/logs'
+    }
+    vcf_stats_qc {
         path 'characterization'
     }
 }

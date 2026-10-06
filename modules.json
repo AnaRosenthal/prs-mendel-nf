@@ -14,16 +14,6 @@
             "branch": "master",
             "git_sha": "feef37435aea56816adf4b3bde1fc76aac327a8d",
             "installed_by": ["modules"]
-          },
-          "plink2/filter": {
-            "branch": "master",
-            "git_sha": "8db8df5109b3133db8ef72dc6604a552a2eb1bd9",
-            "installed_by": ["modules"]
-          },
-          "plink2/vcf": {
-            "branch": "master",
-            "git_sha": "8db8df5109b3133db8ef72dc6604a552a2eb1bd9",
-            "installed_by": ["modules"]
           }
         }
       },
