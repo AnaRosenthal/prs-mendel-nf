@@ -16,3 +16,6 @@ results/
 # Python
 __pycache__/
 *.pyc
+
+# Reference data (large, downloaded separately)
+references/

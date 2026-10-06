@@ -2,6 +2,7 @@
 include { INPUT_CHECK } from '../subworkflows/local/input_check'
 include {BCFTOOLS_VIEW} from '../modules/nf-core/bcftools/view/main.nf'
 include  { BCFTOOLS_STATS} from '../modules/nf-core/bcftools/stats/main.nf'
+include { BCFTOOLS_DEDUP } from '../modules/local/bcftools/dedup/main'
 
 
 workflow PRS_MENDEL {
@@ -34,6 +35,11 @@ workflow PRS_MENDEL {
         [[], []],
         [[], []]
     )
+
+    // Split multiallelic variants and remove exact duplicates.
+    // Provisional: reference-based normalization (left-alignment, REF check) will be added with the reference genome.
+    BCFTOOLS_DEDUP(ch_vcf_indexed)
+    ch_vcf_deduplicated = BCFTOOLS_DEDUP.out.vcf    // [ meta, vcf, tbi ]
 
     emit:
     standardized_vcf = ch_vcf_indexed    // [ meta, vcf, tbi ]
