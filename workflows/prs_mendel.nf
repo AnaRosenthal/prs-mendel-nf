@@ -5,15 +5,13 @@ include {BCFTOOLS_VIEW} from '../modules/nf-core/bcftools/view/main.nf'
 
 workflow PRS_MENDEL {
 
+    take:
+    samplesheet
+
     main:
 
-    // Check that the samplesheet was provided
-    if (!params.input) {
-        error "ERROR: An input samplesheet is required. Please use --input <samplesheet.csv>"
-    }
-
     // Read and validate the samplesheet
-    INPUT_CHECK(params.input)
+    INPUT_CHECK(samplesheet)
     ch_vcf = INPUT_CHECK.out.vcf
 
     // Convert the input VCF to bgzip-compressed VCF + tabix index.
@@ -26,6 +24,6 @@ workflow PRS_MENDEL {
     ch_vcf_indexed = BCFTOOLS_VIEW.out.vcf.join(BCFTOOLS_VIEW.out.index)
 
 
-    // Temporary: only to check the channel
-    ch_vcf_indexed.view { meta, vcf, tbi -> "Standardized '${meta.id}': ${vcf.name} + ${tbi.name}" }
+    emit:
+    standardized_vcf = ch_vcf_indexed    // [ meta, vcf, tbi ]
 }
