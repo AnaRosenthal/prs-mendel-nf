@@ -22,13 +22,18 @@ workflow {
 
     PRS_MENDEL(params.input)
 
+
     publish:
-    standardized_vcf = PRS_MENDEL.out.standardized_vcf
+    standardized_vcf    = PRS_MENDEL.out.standardized_vcf
+    vcf_stats           = PRS_MENDEL.out.vcf_stats
 }
 
 // Published output location
 output {
     standardized_vcf {
         path 'standardized'
+    }
+    vcf_stats {
+        path 'characterization'
     }
 }

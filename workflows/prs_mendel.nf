@@ -1,6 +1,7 @@
 
 include { INPUT_CHECK } from '../subworkflows/local/input_check'
 include {BCFTOOLS_VIEW} from '../modules/nf-core/bcftools/view/main.nf'
+include  { BCFTOOLS_STATS} from '../modules/nf-core/bcftools/stats/main.nf'
 
 
 workflow PRS_MENDEL {
@@ -23,7 +24,18 @@ workflow PRS_MENDEL {
     // Join VCF and index into [ meta, vcf, tbi ] for the next steps
     ch_vcf_indexed = BCFTOOLS_VIEW.out.vcf.join(BCFTOOLS_VIEW.out.index)
 
+    // Characterize the standardized VCF.
+    // The five [[], []] are the optional inputs: regions, targets, samples, exons and fasta.
+    BCFTOOLS_STATS(
+        ch_vcf_indexed,
+        [[], []],
+        [[], []],
+        [[], []],
+        [[], []],
+        [[], []]
+    )
 
     emit:
     standardized_vcf = ch_vcf_indexed    // [ meta, vcf, tbi ]
+    vcf_stats = BCFTOOLS_STATS.out.stats    // [ meta, stats.txt ]
 }
