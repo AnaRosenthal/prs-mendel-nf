@@ -1,8 +1,8 @@
 
 // Include subworkflows and modules
 include { INPUT_CHECK }                         from '../subworkflows/local/input_check'
-include {BCFTOOLS_VIEW}                         from '../modules/nf-core/bcftools/view/main.nf'
-include  { BCFTOOLS_STATS}                      from '../modules/nf-core/bcftools/stats/main.nf'
+include { BCFTOOLS_VIEW }                       from '../modules/nf-core/bcftools/view/main.nf'
+include { BCFTOOLS_STATS }                      from '../modules/nf-core/bcftools/stats/main.nf'
 include { BCFTOOLS_DEDUP }                      from '../modules/local/bcftools/dedup/main'
 include { BCFTOOLS_VIEW as BCFTOOLS_INDEX_QC }  from '../modules/nf-core/bcftools/view/main'
 include { PLINK2_QC }                           from '../modules/local/plink2/qc/main'

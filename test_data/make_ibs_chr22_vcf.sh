@@ -17,9 +17,14 @@ OUT_VCF=test_data/ibs_chr22_array.vcf
 OUT_SAMPLES=test_data/ibs_test_samples.txt
 TMP=$(mktemp -d)
 
-# 1. Select 10 unrelated IBS samples (no parents in the file and the only member of their family)
-awk 'NR==FNR {n[$1]++; next} FNR>1 && $6=="IBS" && $3==0 && $4==0 && n[$1]==1 {print $2}' "$META" "$META" \
-    | head -10 > "$OUT_SAMPLES"
+# 1. Select 10 IBS founders (no parents in the pedigree file).
+#    Founders are not related to each other through the pedigree.
+awk 'FNR>1 && $6=="IBS" && $3==0 && $4==0 {print $2}' "$META" | head -10 > "$OUT_SAMPLES"
+
+if [ "$(wc -l < "$OUT_SAMPLES")" -ne 10 ]; then
+    echo "ERROR: expected 10 samples but found $(wc -l < "$OUT_SAMPLES")" >&2
+    exit 1
+fi
 
 # 2. Select common SNPs at least 4 kb apart (array-like density)
 bcftools query -i 'TYPE="snp" && AF>=0.05 && AF<=0.95' -f '%ID\t%POS\n' "$PANEL" \
