@@ -20,7 +20,11 @@ workflow {
         error "ERROR: An input samplesheet is required. Please use --input <samplesheet.csv>"
     }
 
-    PRS_MENDEL(params.input)
+    if (!params.panel_bcf) {
+        log.warn "No reference panel given (--panel_bcf): the pipeline will stop after QC"
+    }
+
+    PRS_MENDEL(params.input, params.panel_bcf ?: '')
 
 
     publish:

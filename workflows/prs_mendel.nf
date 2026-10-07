@@ -1,18 +1,21 @@
 
 // Include subworkflows and modules
-include { INPUT_CHECK }                         from '../subworkflows/local/input_check'
-include { BCFTOOLS_VIEW }                       from '../modules/nf-core/bcftools/view/main.nf'
-include { BCFTOOLS_STATS }                      from '../modules/nf-core/bcftools/stats/main.nf'
-include { BCFTOOLS_DEDUP }                      from '../modules/local/bcftools/dedup/main'
-include { BCFTOOLS_VIEW as BCFTOOLS_INDEX_QC }  from '../modules/nf-core/bcftools/view/main'
-include { PLINK2_QC }                           from '../modules/local/plink2/qc/main'
-include { BCFTOOLS_STATS as BCFTOOLS_STATS_QC } from '../modules/nf-core/bcftools/stats/main'
+include { INPUT_CHECK }                             from '../subworkflows/local/input_check'
+include { BCFTOOLS_VIEW }                           from '../modules/nf-core/bcftools/view/main.nf'
+include { BCFTOOLS_STATS }                          from '../modules/nf-core/bcftools/stats/main.nf'
+include { BCFTOOLS_DEDUP }                          from '../modules/local/bcftools/dedup/main'
+include { BCFTOOLS_VIEW as BCFTOOLS_INDEX_QC }      from '../modules/nf-core/bcftools/view/main'
+include { PLINK2_QC }                               from '../modules/local/plink2/qc/main'
+include { BCFTOOLS_STATS as BCFTOOLS_STATS_QC }     from '../modules/nf-core/bcftools/stats/main'
+include { BCFTOOLS_VIEW as BCFTOOLS_VIEW_SPLIT }    from '../modules/nf-core/bcftools/view/main'
 
 
 workflow PRS_MENDEL {
 
     take:
-    samplesheet
+    samplesheet    // path to the samplesheet CSV
+    panel_bcf      // glob of the prepared panel BCFs (empty string if no panel is given)
+
 
     main:
 
@@ -68,6 +71,25 @@ workflow PRS_MENDEL {
         [[], []],
         [[], []]
     )
+
+    
+    // Reference panel files, one per chromosome: [ chr, bcf, csi ].
+    // If no panel is given the channel is empty and nothing below runs.
+    ch_panel = panel_bcf
+        ? channel.fromPath(panel_bcf, checkIfExists: true)
+            .map { bcf ->
+                def chr = bcf.name.find('chr[0-9XY]+')
+                [ chr, bcf, file("${bcf}.csi", checkIfExists: true) ]
+            }
+        : channel.empty()
+
+    // One element per sampleset and per chromosome that has a panel: [ meta, vcf, tbi ]
+    ch_split_input = ch_vcf_qc
+        .combine( ch_panel.map { chr, bcf, csi -> chr } )
+        .map { meta, vcf, tbi, chr -> [ meta + [chr: chr], vcf, tbi ] }
+
+    BCFTOOLS_VIEW_SPLIT(ch_split_input, [], [], [])
+    ch_vcf_chr = BCFTOOLS_VIEW_SPLIT.out.vcf.join(BCFTOOLS_VIEW_SPLIT.out.index)
 
 
     emit:
