@@ -14,6 +14,21 @@
             "branch": "master",
             "git_sha": "feef37435aea56816adf4b3bde1fc76aac327a8d",
             "installed_by": ["modules"]
+          },
+          "eagle2": {
+            "branch": "master",
+            "git_sha": "715597907f91bcf41eeddde3faed0e786d57a83d",
+            "installed_by": ["modules"]
+          },
+          "minimac4/compressref": {
+            "branch": "master",
+            "git_sha": "e8dac84ca00d68c8cc87fb91b48e691e689e2afe",
+            "installed_by": ["modules"]
+          },
+          "minimac4/impute": {
+            "branch": "master",
+            "git_sha": "e8dac84ca00d68c8cc87fb91b48e691e689e2afe",
+            "installed_by": ["modules"]
           }
         }
       },
