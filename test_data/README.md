@@ -33,3 +33,23 @@ repository root after running the pipeline with `-profile test,docker`).
 
 - The Hardy-Weinberg filter is not exercised: with 9 samples no variant can reach p < 1e-6.
 - 24 variants are removed as monomorphic (2 forced, the rest by chance).
+
+
+## Expected values for the prepared panel (chr22)
+
+Computed with independent bcftools commands on the 1000 Genomes 30x panel
+(`1kGP_high_coverage_Illumina.chr22.filtered.SNV_INDEL_SV_phased_panel.vcf.gz`).
+
+| Item | Expected value |
+|---|---|
+| Samples in the original panel | 3202 |
+| Samples removed for the test | 15 (the 10 test samples and the 5 children of their families) |
+| Samples in the prepared panel | 3187 |
+| Records in the original panel | 1,066,557 |
+| Records after removing structural variants (SNPs and indels only) | 1,065,095 |
+| Structural variants removed | 1,462 (DEL, DUP, INS, INS:ME:ALU, INS:ME:SVA) |
+| Genotypes | all phased, none missing |
+
+The test samples are removed from the panel together with their relatives. Other
+relationships not recorded in the pedigree may still exist, so this test only checks that the
+pipeline runs, not the accuracy of the imputation.
