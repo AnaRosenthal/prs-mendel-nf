@@ -9,6 +9,8 @@ include { PLINK2_QC }                               from '../modules/local/plink
 include { BCFTOOLS_STATS as BCFTOOLS_STATS_QC }     from '../modules/nf-core/bcftools/stats/main'
 include { BCFTOOLS_VIEW as BCFTOOLS_VIEW_SPLIT }    from '../modules/nf-core/bcftools/view/main'
 include { PANEL_CHECK }                             from '../modules/local/panel/check/main'
+include { EAGLE2 }                                  from '../modules/nf-core/eagle2/main'
+include { BCFTOOLS_VIEW as BCFTOOLS_INDEX_PHASED}   from '../modules/nf-core/bcftools/view/main'
 
 
 workflow PRS_MENDEL {
@@ -16,6 +18,7 @@ workflow PRS_MENDEL {
     take:
     samplesheet    // path to the samplesheet CSV
     panel_bcf      // glob of the prepared panel BCFs (empty string if no panel is given)
+    eagle_map      // genetic map for phasing (empty string if no panel is given)
 
 
     main:
@@ -102,6 +105,24 @@ workflow PRS_MENDEL {
 
     // Remove variants that are not compatible with the panel; stop if the overlap is too low
     PANEL_CHECK(ch_to_check)
+
+
+        // Genetic map for phasing: one file shared by all chromosomes
+    def map_file = eagle_map ? file(eagle_map, checkIfExists: true) : null
+
+    // [ meta, vcf, tbi, panel_bcf, panel_csi, map ]
+    ch_to_phase = PANEL_CHECK.out.vcf
+        .map { meta, vcf, tbi -> [ meta.chr, meta, vcf, tbi ] }
+        .combine( ch_panel, by: 0 )
+        .map { chr, meta, vcf, tbi, bcf, csi -> [ meta, vcf, tbi, bcf, csi, map_file ] }
+
+    // Phase the target genotypes using the reference panel
+    EAGLE2(ch_to_phase)
+
+    // Index the phased VCF: [ meta, vcf, tbi ]
+    ch_phased_to_index = EAGLE2.out.phased_variants.map { meta, vcf -> [ meta, vcf, [] ] }
+    BCFTOOLS_INDEX_PHASED(ch_phased_to_index, [], [], [])
+    ch_vcf_phased = BCFTOOLS_INDEX_PHASED.out.vcf.join(BCFTOOLS_INDEX_PHASED.out.index)
 
 
     emit:

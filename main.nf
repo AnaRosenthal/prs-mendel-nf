@@ -16,15 +16,14 @@ workflow {
     main:
 
     // Check that the samplesheet was provided
-    if (!params.input) {
-        error "ERROR: An input samplesheet is required. Please use --input <samplesheet.csv>"
-    }
-
     if (!params.panel_bcf) {
         log.warn "No reference panel given (--panel_bcf): the pipeline will stop after QC"
+    } 
+    else if (!params.eagle_map) {
+        error "ERROR: A genetic map is required for phasing. Please use --eagle_map <genetic_map.txt.gz>"
     }
 
-    PRS_MENDEL(params.input, params.panel_bcf ?: '')
+    PRS_MENDEL(params.input, params.panel_bcf ?: '', params.eagle_map ?: '')
 
 
     publish:
