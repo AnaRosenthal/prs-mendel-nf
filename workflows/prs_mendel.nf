@@ -11,6 +11,7 @@ include { BCFTOOLS_VIEW as BCFTOOLS_VIEW_SPLIT }    from '../modules/nf-core/bcf
 include { PANEL_CHECK }                             from '../modules/local/panel/check/main'
 include { EAGLE2 }                                  from '../modules/nf-core/eagle2/main'
 include { BCFTOOLS_VIEW as BCFTOOLS_INDEX_PHASED}   from '../modules/nf-core/bcftools/view/main'
+include { MINIMAC4_IMPUTE }                         from '../modules/nf-core/minimac4/impute/main'
 
 
 workflow PRS_MENDEL {
@@ -19,6 +20,7 @@ workflow PRS_MENDEL {
     samplesheet    // path to the samplesheet CSV
     panel_bcf      // glob of the prepared panel BCFs (empty string if no panel is given)
     eagle_map      // genetic map for phasing (empty string if no panel is given)
+    panel_msav     // glob of the panel msav files (empty string if no panel is given)
 
 
     main:
@@ -107,7 +109,7 @@ workflow PRS_MENDEL {
     PANEL_CHECK(ch_to_check)
 
 
-        // Genetic map for phasing: one file shared by all chromosomes
+    // Genetic map for phasing: one file shared by all chromosomes
     def map_file = eagle_map ? file(eagle_map, checkIfExists: true) : null
 
     // [ meta, vcf, tbi, panel_bcf, panel_csi, map ]
@@ -125,6 +127,21 @@ workflow PRS_MENDEL {
     ch_vcf_phased = BCFTOOLS_INDEX_PHASED.out.vcf.join(BCFTOOLS_INDEX_PHASED.out.index)
 
 
+    // Panel in msav format, one per chromosome: [ chr, msav ]
+    ch_msav = panel_msav
+        ? channel.fromPath(panel_msav, checkIfExists: true)
+            .map { msav -> [ msav.name.find('chr[0-9XY]+'), msav ] }
+        : channel.empty()
+
+    // [ meta, vcf, tbi, msav, map, region ]. Minimac4 does not use the Eagle map and we impute whole chromosomes.
+    ch_to_impute = ch_vcf_phased
+        .map { meta, vcf, tbi -> [ meta.chr, meta, vcf, tbi ] }
+        .combine( ch_msav, by: 0 )
+        .map { chr, meta, vcf, tbi, msav -> [ meta, vcf, tbi, msav, [], '' ] }
+
+    MINIMAC4_IMPUTE(ch_to_impute, false)
+
+
     emit:
     standardized_vcf    = ch_vcf_indexed
     vcf_stats           = BCFTOOLS_STATS.out.stats
@@ -132,4 +149,5 @@ workflow PRS_MENDEL {
     qc_logs             = PLINK2_QC.out.log             // [ meta, logs ]
     vcf_stats_qc        = BCFTOOLS_STATS_QC.out.stats   // [ meta, stats.txt ]
     panel_check_report  = PANEL_CHECK.out.report        // [ meta, report.tsv ]
+    imputed_vcf         = MINIMAC4_IMPUTE.out.vcf       // [ meta, vcf ]
 }

@@ -19,20 +19,21 @@ workflow {
     if (!params.panel_bcf) {
         log.warn "No reference panel given (--panel_bcf): the pipeline will stop after QC"
     } 
-    else if (!params.eagle_map) {
-        error "ERROR: A genetic map is required for phasing. Please use --eagle_map <genetic_map.txt.gz>"
+    else if (!params.eagle_map || !params.panel_msav) {
+        error "ERROR: Phasing and imputation also need --eagle_map and --panel_msav (see prepare_panel.nf)"
     }
 
-    PRS_MENDEL(params.input, params.panel_bcf ?: '', params.eagle_map ?: '')
+    PRS_MENDEL(params.input, params.panel_bcf ?: '', params.eagle_map ?: '', params.panel_msav ?: '')
 
 
     publish:
-    standardized_vcf = PRS_MENDEL.out.standardized_vcf
-    vcf_stats        = PRS_MENDEL.out.vcf_stats
+    standardized_vcf    = PRS_MENDEL.out.standardized_vcf
+    vcf_stats           = PRS_MENDEL.out.vcf_stats
     qc_vcf              = PRS_MENDEL.out.qc_vcf
     qc_logs             = PRS_MENDEL.out.qc_logs
     vcf_stats_qc        = PRS_MENDEL.out.vcf_stats_qc
     panel_check_report  = PRS_MENDEL.out.panel_check_report
+    imputed_vcf         = PRS_MENDEL.out.imputed_vcf
 }
 
 
@@ -55,5 +56,8 @@ output {
     }
     panel_check_report {
         path 'panel_check'
+    }
+    imputed_vcf {
+        path 'imputed'
     }
 }
