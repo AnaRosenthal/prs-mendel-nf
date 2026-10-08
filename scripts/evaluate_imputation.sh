@@ -6,7 +6,7 @@
 # between true and imputed dosages, per minor allele frequency (MAF) bin. Dosages are centred
 # on the expected value (2 x alternative allele frequency), so that predicting the obvious is not rewarded.
 #
-# Usage: evaluate_imputation.sh <imputed.vcf.gz> <original_panel.vcf.gz> <test_samples.txt> <typed.vcf.gz> <output.tsv>
+# Usage: evaluate_imputation.sh <imputed.vcf.gz> <original_panel.vcf.gz> <test_samples.txt> <typed.vcf.gz> <output.tsv> [min_r2]
 #   imputed.vcf.gz         output of the imputation (with the DS field)
 #   original_panel.vcf.gz  the ORIGINAL panel, which contains the true genotypes of the test samples
 #   test_samples.txt       one sample name per line
@@ -20,6 +20,7 @@ TRUTH=$2
 SAMPLES=$3
 TYPED=$4
 OUTPUT=$5
+MIN_R2=${6:-0}    # only imputed variants with INFO/R2 >= min_r2 are evaluated
 
 TMP=$(mktemp -d)
 trap 'rm -r "$TMP"' EXIT
@@ -40,7 +41,7 @@ bcftools query -S "$SAMPLES" -i 'TYPE="snp"' \
     -f '%CHROM:%POS:%REF:%ALT\t%INFO/AF[\t%GT]\n' "$TRUTH" > "$TMP/truth.tsv"
 
 # Imputed dosages
-bcftools query -f '%CHROM:%POS:%REF:%ALT[\t%DS]\n' "$IMPUTED" > "$TMP/imputed.tsv"
+bcftools query -i "INFO/R2>=${MIN_R2}" -f '%CHROM:%POS:%REF:%ALT[\t%DS]\n' "$IMPUTED" > "$TMP/imputed.tsv"
 
 awk -F'\t' -v OFS='\t' -v typed_file="$TMP/typed_sites.txt" -v truth_file="$TMP/truth.tsv" '
 BEGIN {
