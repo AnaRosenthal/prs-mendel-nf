@@ -6,7 +6,7 @@
 # - defects injected on purpose: strand flips, allele switches and duplicated records
 #
 # Usage (from the repository root, after running bin/download_references.sh):
-#   bash test_data/make_ibs_chr22_vcf.sh
+#   bash scripts/make_ibs_chr22_vcf.sh
 
 set -euo pipefail
 export LC_ALL=C

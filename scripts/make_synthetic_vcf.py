@@ -4,7 +4,7 @@
 Generate a small synthetic multi-sample VCF (GRCh38, autosomes) to test the pipeline.
 
 Usage (from the repository root):
-    python3 test_data/make_synthetic_vcf.py > test_data/synthetic_grch38.vcf
+    python3 scripts/make_synthetic_vcf.py > test_data/synthetic_grch38.vcf
 """
 
 import random
