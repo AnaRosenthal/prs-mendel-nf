@@ -1,17 +1,19 @@
 
-// Include subworkflows and modules
-include { INPUT_CHECK }                             from '../subworkflows/local/input_check'
-include { BCFTOOLS_VIEW }                           from '../modules/nf-core/bcftools/view/main'
-include { BCFTOOLS_STATS }                          from '../modules/nf-core/bcftools/stats/main'
-include { BCFTOOLS_DEDUP }                          from '../modules/local/bcftools/dedup/main'
-include { BCFTOOLS_VIEW as BCFTOOLS_INDEX_QC }      from '../modules/nf-core/bcftools/view/main'
-include { PLINK2_QC }                               from '../modules/local/plink2/qc/main'
-include { BCFTOOLS_STATS as BCFTOOLS_STATS_QC }     from '../modules/nf-core/bcftools/stats/main'
-include { BCFTOOLS_VIEW as BCFTOOLS_VIEW_SPLIT }    from '../modules/nf-core/bcftools/view/main'
-include { PANEL_CHECK }                             from '../modules/local/panel/check/main'
-include { EAGLE2 }                                  from '../modules/nf-core/eagle2/main'
-include { BCFTOOLS_VIEW as BCFTOOLS_INDEX_PHASED}   from '../modules/nf-core/bcftools/view/main'
-include { MINIMAC4_IMPUTE }                         from '../modules/nf-core/minimac4/impute/main'
+include { INPUT_CHECK }                                         from '../subworkflows/local/input_check'
+include { BCFTOOLS_VIEW }                                       from '../modules/nf-core/bcftools/view/main'
+include { BCFTOOLS_STATS }                                      from '../modules/nf-core/bcftools/stats/main'
+include { BCFTOOLS_DEDUP }                                      from '../modules/local/bcftools/dedup/main'
+include { BCFTOOLS_VIEW as BCFTOOLS_INDEX_QC }                  from '../modules/nf-core/bcftools/view/main'
+include { PLINK2_QC }                                           from '../modules/local/plink2/qc/main'
+include { BCFTOOLS_STATS as BCFTOOLS_STATS_QC }                 from '../modules/nf-core/bcftools/stats/main'
+include { BCFTOOLS_VIEW as BCFTOOLS_VIEW_SPLIT }                from '../modules/nf-core/bcftools/view/main'
+include { PANEL_CHECK }                                         from '../modules/local/panel/check/main'
+include { EAGLE2 }                                              from '../modules/nf-core/eagle2/main'
+include { BCFTOOLS_VIEW as BCFTOOLS_INDEX_PHASED}               from '../modules/nf-core/bcftools/view/main'
+include { MINIMAC4_IMPUTE }                                     from '../modules/nf-core/minimac4/impute/main'
+include { BCFTOOLS_VIEW  as BCFTOOLS_VIEW_IMPUTED_FILTER }      from '../modules/nf-core/bcftools/view/main'
+include { BCFTOOLS_STATS as BCFTOOLS_STATS_IMPUTED_ALL }        from '../modules/nf-core/bcftools/stats/main'
+include { BCFTOOLS_STATS as BCFTOOLS_STATS_IMPUTED_FILTERED }   from '../modules/nf-core/bcftools/stats/main'
 
 
 workflow PRS_MENDEL {
@@ -44,11 +46,7 @@ workflow PRS_MENDEL {
     // The five [[], []] are the optional inputs: regions, targets, samples, exons and fasta.
     BCFTOOLS_STATS(
         ch_vcf_indexed,
-        [[], []],
-        [[], []],
-        [[], []],
-        [[], []],
-        [[], []]
+        [[], []], [[], []], [[], []], [[], []], [[], []]
     )
 
 
@@ -71,11 +69,7 @@ workflow PRS_MENDEL {
     // Characterize the VCF again after QC, to compare with the statistics before QC
     BCFTOOLS_STATS_QC(
         ch_vcf_qc,
-        [[], []],
-        [[], []],
-        [[], []],
-        [[], []],
-        [[], []]
+        [[], []], [[], []], [[], []], [[], []], [[], []]
     )
 
     
@@ -142,12 +136,31 @@ workflow PRS_MENDEL {
     MINIMAC4_IMPUTE(ch_to_impute, false)
 
 
+    // Filter by imputation quality: [ meta, vcf, [] ] (no index is needed)
+    ch_imputed_to_filter = MINIMAC4_IMPUTE.out.vcf.map { meta, vcf -> [ meta, vcf, [] ] }
+    BCFTOOLS_VIEW_IMPUTED_FILTER(ch_imputed_to_filter, [], [], [])
+    ch_imputed_filtered = BCFTOOLS_VIEW_IMPUTED_FILTER.out.vcf.join(BCFTOOLS_VIEW_IMPUTED_FILTER.out.index)
+
+    // Statistics before and after the filter
+    BCFTOOLS_STATS_IMPUTED_ALL(
+        ch_imputed_to_filter,
+        [[], []], [[], []], [[], []], [[], []], [[], []]
+    )
+    BCFTOOLS_STATS_IMPUTED_FILTERED(
+        ch_imputed_filtered,
+        [[], []], [[], []], [[], []], [[], []], [[], []]
+    )
+
+
     emit:
-    standardized_vcf    = ch_vcf_indexed
-    vcf_stats           = BCFTOOLS_STATS.out.stats
-    qc_vcf              = ch_vcf_qc                     // [ meta, vcf, tbi ]
-    qc_logs             = PLINK2_QC.out.log             // [ meta, logs ]
-    vcf_stats_qc        = BCFTOOLS_STATS_QC.out.stats   // [ meta, stats.txt ]
-    panel_check_report  = PANEL_CHECK.out.report        // [ meta, report.tsv ]
-    imputed_vcf         = MINIMAC4_IMPUTE.out.vcf       // [ meta, vcf ]
+    standardized_vcf        = ch_vcf_indexed
+    vcf_stats               = BCFTOOLS_STATS.out.stats
+    qc_vcf                  = ch_vcf_qc                                     // [ meta, vcf, tbi ]
+    qc_logs                 = PLINK2_QC.out.log                             // [ meta, logs ]
+    vcf_stats_qc            = BCFTOOLS_STATS_QC.out.stats                   // [ meta, stats.txt ]
+    panel_check_report      = PANEL_CHECK.out.report                        // [ meta, report.tsv ]
+    imputed_vcf             = MINIMAC4_IMPUTE.out.vcf                       // [ meta, vcf ]
+    imputed_filtered_vcf    = ch_imputed_filtered                           // [ meta, vcf, tbi ]
+    imputed_stats_all       = BCFTOOLS_STATS_IMPUTED_ALL.out.stats          // [ meta, stats.txt ]
+    imputed_stats_filtered  = BCFTOOLS_STATS_IMPUTED_FILTERED.out.stats     // [ meta, stats.txt ]
 }

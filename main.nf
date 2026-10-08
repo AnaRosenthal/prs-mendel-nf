@@ -27,13 +27,16 @@ workflow {
 
 
     publish:
-    standardized_vcf    = PRS_MENDEL.out.standardized_vcf
-    vcf_stats           = PRS_MENDEL.out.vcf_stats
-    qc_vcf              = PRS_MENDEL.out.qc_vcf
-    qc_logs             = PRS_MENDEL.out.qc_logs
-    vcf_stats_qc        = PRS_MENDEL.out.vcf_stats_qc
-    panel_check_report  = PRS_MENDEL.out.panel_check_report
-    imputed_vcf         = PRS_MENDEL.out.imputed_vcf
+    standardized_vcf        = PRS_MENDEL.out.standardized_vcf
+    vcf_stats               = PRS_MENDEL.out.vcf_stats
+    qc_vcf                  = PRS_MENDEL.out.qc_vcf
+    qc_logs                 = PRS_MENDEL.out.qc_logs
+    vcf_stats_qc            = PRS_MENDEL.out.vcf_stats_qc
+    panel_check_report      = PRS_MENDEL.out.panel_check_report
+    imputed_vcf             = PRS_MENDEL.out.imputed_vcf
+    imputed_filtered_vcf    = PRS_MENDEL.out.imputed_filtered_vcf
+    imputed_stats_all       = PRS_MENDEL.out.imputed_stats_all
+    imputed_stats_filtered  = PRS_MENDEL.out.imputed_stats_filtered
 }
 
 
@@ -59,5 +62,14 @@ output {
     }
     imputed_vcf {
         path 'imputed'
+    }
+    imputed_filtered_vcf {
+        path 'imputed_filtered'
+    }
+    imputed_stats_all {
+        path 'imputation_stats'
+    }
+    imputed_stats_filtered {
+        path 'imputation_stats'
     }
 }
