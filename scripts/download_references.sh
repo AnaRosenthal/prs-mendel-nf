@@ -3,8 +3,8 @@
 # Files are saved in ./references (not tracked by Git).
 #
 # Usage (from the repository root):
-#   bash bin/download_references.sh          # chromosome 22 only (development)
-#   bash bin/download_references.sh "$(seq 1 22)"   # all autosomes
+#   bash scripts/download_references.sh          # chromosome 22 only (development)
+#   bash scripts/download_references.sh "$(seq 1 22)"   # all autosomes
 
 set -euo pipefail
 

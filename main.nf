@@ -30,9 +30,10 @@ workflow {
     publish:
     standardized_vcf = PRS_MENDEL.out.standardized_vcf
     vcf_stats        = PRS_MENDEL.out.vcf_stats
-    qc_vcf           = PRS_MENDEL.out.qc_vcf
-    qc_logs          = PRS_MENDEL.out.qc_logs
-    vcf_stats_qc     = PRS_MENDEL.out.vcf_stats_qc
+    qc_vcf              = PRS_MENDEL.out.qc_vcf
+    qc_logs             = PRS_MENDEL.out.qc_logs
+    vcf_stats_qc        = PRS_MENDEL.out.vcf_stats_qc
+    panel_check_report  = PRS_MENDEL.out.panel_check_report
 }
 
 
@@ -52,5 +53,8 @@ output {
     }
     vcf_stats_qc {
         path 'characterization'
+    }
+    panel_check_report {
+        path 'panel_check'
     }
 }

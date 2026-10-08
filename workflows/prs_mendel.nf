@@ -1,13 +1,14 @@
 
 // Include subworkflows and modules
 include { INPUT_CHECK }                             from '../subworkflows/local/input_check'
-include { BCFTOOLS_VIEW }                           from '../modules/nf-core/bcftools/view/main.nf'
-include { BCFTOOLS_STATS }                          from '../modules/nf-core/bcftools/stats/main.nf'
+include { BCFTOOLS_VIEW }                           from '../modules/nf-core/bcftools/view/main'
+include { BCFTOOLS_STATS }                          from '../modules/nf-core/bcftools/stats/main'
 include { BCFTOOLS_DEDUP }                          from '../modules/local/bcftools/dedup/main'
 include { BCFTOOLS_VIEW as BCFTOOLS_INDEX_QC }      from '../modules/nf-core/bcftools/view/main'
 include { PLINK2_QC }                               from '../modules/local/plink2/qc/main'
 include { BCFTOOLS_STATS as BCFTOOLS_STATS_QC }     from '../modules/nf-core/bcftools/stats/main'
 include { BCFTOOLS_VIEW as BCFTOOLS_VIEW_SPLIT }    from '../modules/nf-core/bcftools/view/main'
+include { PANEL_CHECK }                             from '../modules/local/panel/check/main'
 
 
 workflow PRS_MENDEL {
@@ -92,10 +93,22 @@ workflow PRS_MENDEL {
     ch_vcf_chr = BCFTOOLS_VIEW_SPLIT.out.vcf.join(BCFTOOLS_VIEW_SPLIT.out.index)
 
 
+    // Pair each per-chromosome VCF with the panel of the same chromosome:
+    // [ meta, vcf, tbi, panel_bcf, panel_csi ]
+    ch_to_check = ch_vcf_chr
+        .map { meta, vcf, tbi -> [ meta.chr, meta, vcf, tbi ] }
+        .combine( ch_panel, by: 0 )
+        .map { chr, meta, vcf, tbi, bcf, csi -> [ meta, vcf, tbi, bcf, csi ] }
+
+    // Remove variants that are not compatible with the panel; stop if the overlap is too low
+    PANEL_CHECK(ch_to_check)
+
+
     emit:
-    standardized_vcf = ch_vcf_indexed
-    vcf_stats        = BCFTOOLS_STATS.out.stats
-    qc_vcf           = ch_vcf_qc               // [ meta, vcf, tbi ]
-    qc_logs          = PLINK2_QC.out.log       // [ meta, logs ]
-    vcf_stats_qc     = BCFTOOLS_STATS_QC.out.stats    // [ meta, stats.txt ]
+    standardized_vcf    = ch_vcf_indexed
+    vcf_stats           = BCFTOOLS_STATS.out.stats
+    qc_vcf              = ch_vcf_qc                     // [ meta, vcf, tbi ]
+    qc_logs             = PLINK2_QC.out.log             // [ meta, logs ]
+    vcf_stats_qc        = BCFTOOLS_STATS_QC.out.stats   // [ meta, stats.txt ]
+    panel_check_report  = PANEL_CHECK.out.report        // [ meta, report.tsv ]
 }
