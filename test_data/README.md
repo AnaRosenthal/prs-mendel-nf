@@ -64,3 +64,22 @@ pipeline runs, not the accuracy of the imputation.
 | `PANEL_CHECK`: match / switch / flip | 6302 / 52 / 57 |
 | `PANEL_CHECK`: flip_switch / mismatch / absent | 0 / 0 / 0 |
 | Overlap with the panel | 0.983 |
+
+
+## Observed imputation accuracy (IBS test, chr22)
+
+Computed with `scripts/evaluate_imputation.sh`: squared correlation (r2) between the true and
+the imputed dosage for the SNPs that were not in the array (919,428 SNPs, 10 samples).
+
+| MAF bin (original panel) | SNPs | r2 |
+|---|---|---|
+| (0, 0.001] | 487,498 | 0.035 |
+| (0.001, 0.005] | 191,777 | 0.229 |
+| (0.005, 0.01] | 56,271 | 0.341 |
+| (0.01, 0.05] | 87,717 | 0.562 |
+| (0.05, 0.5] | 96,165 | 0.864 |
+
+These values are a reference, not exact expected values. They depend on the array density of
+the test file (6,302 typed SNPs on chr22, lower than a typical commercial array), on the size
+of the panel, and on the chosen samples. Some records have AF=0 in the output: they are variants
+carried only by the 15 samples removed from the panel, so they cannot be imputed.
