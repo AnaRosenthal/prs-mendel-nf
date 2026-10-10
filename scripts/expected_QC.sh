@@ -5,8 +5,8 @@
 
 export LC_ALL=C    # same sort order for sort, comm and diff
 
-DEDUP=$(find work -name "synthetic_grch38.deduplicated.vcf.gz" | head -1)
-QC=results/qc/synthetic_grch38.qc.vcf.gz
+DEDUP=$(find work -name "synthetic-grch38.deduplicated.vcf.gz" | head -1)
+QC=results/qc/synthetic-grch38.qc.vcf.gz
 
 echo "--- Missing rate per sample in the input (only SAMPLE_10 should exceed 0.05)"
 bcftools query -f '[%SAMPLE\t%GT\n]' "$DEDUP" \

@@ -24,6 +24,12 @@ workflow INPUT_CHECK {
                 error "ERROR: The samplesheet needs the columns 'sampleset' and 'vcf', with no empty values. Problem in row: ${row}"
             }
 
+            // pgsc_calc reserves '.' and '_' in sampleset names (the report fails otherwise)
+            def sampleset = row.sampleset.trim()
+            if (!(sampleset ==~ /[A-Za-z0-9-]+/)) {
+                error "ERROR: Invalid sampleset name '${sampleset}'. Use only letters, numbers and hyphens ('-'); '.' and '_' are not allowed because pgsc_calc reserves them."
+            }
+
             // VCF paths are relative to the folder containing the samplesheet
             def vcf = samplesheet.parent.resolve(row.vcf.trim())
 
@@ -34,7 +40,7 @@ workflow INPUT_CHECK {
                 error "ERROR: ${vcf.name} must end in .vcf or .vcf.gz"
             }
 
-            [ [id: row.sampleset.trim()], vcf ]
+            [ [id: sampleset], vcf ]
         }
 
     emit:
