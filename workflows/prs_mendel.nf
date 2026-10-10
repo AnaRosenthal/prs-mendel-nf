@@ -4,6 +4,7 @@ include { PREPROCESS_QC       } from '../subworkflows/local/preprocess_qc'
 include { PREPARE_IMPUTATION  } from '../subworkflows/local/prepare_imputation'
 include { PHASE_IMPUTE        } from '../subworkflows/local/phase_impute'
 include { POST_IMPUTATION_QC  } from '../subworkflows/local/post_imputation_qc'
+include { PREPARE_PRS         } from '../subworkflows/local/prepare_prs'
 
 
 workflow PRS_MENDEL {
@@ -46,6 +47,10 @@ workflow PRS_MENDEL {
     // 5. Filter the imputed variants by quality
     POST_IMPUTATION_QC(PHASE_IMPUTE.out.vcf)
 
+    // 6. Join all chromosomes into one VCF per sampleset (input for pgsc_calc)
+    PREPARE_PRS(POST_IMPUTATION_QC.out.vcf)
+
+
     emit:
     standardized_vcf       = PREPROCESS_QC.out.standardized_vcf
     vcf_stats              = PREPROCESS_QC.out.stats_before
@@ -57,4 +62,5 @@ workflow PRS_MENDEL {
     imputed_filtered_vcf   = POST_IMPUTATION_QC.out.vcf
     imputed_stats_all      = POST_IMPUTATION_QC.out.stats_all
     imputed_stats_filtered = POST_IMPUTATION_QC.out.stats_filtered
+    prs_vcf                = PREPARE_PRS.out.vcf
 }
