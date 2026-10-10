@@ -18,10 +18,10 @@ workflow PRS_MENDEL {
 
     main:
 
-    // 1. Read and validate the samplesheet
+    // Read and validate the samplesheet
     INPUT_CHECK(samplesheet)
 
-    // 2. Standardize, remove duplicates, sample and variant QC
+    // Standardize, remove duplicates, sample and variant QC
     PREPROCESS_QC(INPUT_CHECK.out.vcf)
 
     // Reference panel files, one per chromosome.
@@ -39,19 +39,19 @@ workflow PRS_MENDEL {
             .map { msav -> [ msav.name.find('chr[0-9XY]+'), msav ] }
         : channel.empty()
 
-    // 3. Split by chromosome and check the compatibility with the panel
+    // Split by chromosome and check the compatibility with the panel
     PREPARE_IMPUTATION(PREPROCESS_QC.out.qc_vcf, ch_panel)
 
-    // 4. Phasing and imputation
+    // Phasing and imputation
     PHASE_IMPUTE(PREPARE_IMPUTATION.out.vcf, ch_panel, ch_msav, eagle_map)
 
-    // 5. Filter the imputed variants by quality
+    // Filter the imputed variants by quality
     POST_IMPUTATION_QC(PHASE_IMPUTE.out.vcf)
 
-    // 6. Join all chromosomes into one VCF per sampleset (input for pgsc_calc)
+    // Join all chromosomes into one VCF per sampleset (input for pgsc_calc)
     PREPARE_PRS(POST_IMPUTATION_QC.out.vcf)
 
-    // 7. Optional: compute the PRS with pgsc_calc, run as a child pipeline
+    // Optional: compute the PRS with pgsc_calc, run as a child pipeline
     ch_pgsc_input = params.run_pgsc_calc
         ? PREPARE_PRS.out.samplesheet_work.map { meta, csv -> [ meta, csv.toString() ] }
         : channel.empty()
