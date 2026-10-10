@@ -63,4 +63,5 @@ workflow PRS_MENDEL {
     imputed_stats_all      = POST_IMPUTATION_QC.out.stats_all
     imputed_stats_filtered = POST_IMPUTATION_QC.out.stats_filtered
     prs_vcf                = PREPARE_PRS.out.vcf
+    prs_samplesheet        = PREPARE_PRS.out.samplesheet
 }

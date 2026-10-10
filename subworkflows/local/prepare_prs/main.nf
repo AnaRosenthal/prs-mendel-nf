@@ -24,6 +24,21 @@ workflow PREPARE_PRS {
 
     ch_prs_vcf = BCFTOOLS_CONCAT.out.vcf.join(BCFTOOLS_CONCAT.out.index)
 
+
+    // pgsc_calc samplesheet, one per sampleset (pgsc_calc accepts one sampleset per samplesheet).
+    // path_prefix is the absolute path of the published VCF without the extension.
+    def prs_dir = file(params.outdir).toAbsolutePath().toString() + '/prs_input'
+
+    ch_samplesheet = ch_prs_vcf
+        .map { meta, vcf, tbi ->
+            def prefix = "${prs_dir}/${vcf.name.replace('.vcf.gz', '')}"
+            def header = 'sampleset,path_prefix,chrom,format,vcf_genotype_field'
+            [ "${meta.id}.pgsc_calc_samplesheet.csv", "${header}\n${meta.id},${prefix},,vcf,DS" ]
+        }
+        .collectFile(newLine: true)
+        .map { csv -> [ [id: csv.name.replace('.pgsc_calc_samplesheet.csv', '')], csv ] }
+
     emit:
-    vcf = ch_prs_vcf    // [ meta, vcf, tbi ]
+    vcf         = ch_prs_vcf         // [ meta, vcf, tbi ]
+    samplesheet = ch_samplesheet     // [ meta, pgsc_calc_samplesheet.csv ]
 }

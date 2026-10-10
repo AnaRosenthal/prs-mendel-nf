@@ -38,6 +38,7 @@ workflow {
     imputed_stats_all       = PRS_MENDEL.out.imputed_stats_all
     imputed_stats_filtered  = PRS_MENDEL.out.imputed_stats_filtered
     prs_vcf                 = PRS_MENDEL.out.prs_vcf
+    prs_samplesheet         = PRS_MENDEL.out.prs_samplesheet
 }
 
 
@@ -74,6 +75,9 @@ output {
         path 'imputation_stats'
     }
     prs_vcf {
+        path 'prs_input'
+    }
+    prs_samplesheet {
         path 'prs_input'
     }
 }
