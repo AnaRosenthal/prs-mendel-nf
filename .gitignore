@@ -19,4 +19,3 @@ __pycache__/
 
 # Reference data (large, downloaded separately)
 references/
-pgsc_test/
