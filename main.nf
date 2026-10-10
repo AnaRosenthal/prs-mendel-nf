@@ -23,6 +23,10 @@ workflow {
         error "ERROR: Phasing and imputation also need --eagle_map and --panel_msav (see prepare_panel.nf)"
     }
 
+    if (params.run_pgsc_calc && !params.panel_bcf) {
+        error "ERROR: --run_pgsc_calc needs the imputation (--panel_bcf, --eagle_map and --panel_msav)"
+    }
+
     PRS_MENDEL(params.input, params.panel_bcf ?: '', params.eagle_map ?: '', params.panel_msav ?: '')
 
 
@@ -39,6 +43,7 @@ workflow {
     imputed_stats_filtered  = PRS_MENDEL.out.imputed_stats_filtered
     prs_vcf                 = PRS_MENDEL.out.prs_vcf
     prs_samplesheet         = PRS_MENDEL.out.prs_samplesheet
+    pgsc_calc_results       = PRS_MENDEL.out.pgsc_calc_results
 }
 
 
@@ -79,5 +84,8 @@ output {
     }
     prs_samplesheet {
         path 'prs_input'
+    }
+    pgsc_calc_results {
+        path 'pgsc_calc'
     }
 }

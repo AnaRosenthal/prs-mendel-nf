@@ -1,10 +1,11 @@
 
-include { INPUT_CHECK         } from '../subworkflows/local/input_check'
-include { PREPROCESS_QC       } from '../subworkflows/local/preprocess_qc'
-include { PREPARE_IMPUTATION  } from '../subworkflows/local/prepare_imputation'
-include { PHASE_IMPUTE        } from '../subworkflows/local/phase_impute'
-include { POST_IMPUTATION_QC  } from '../subworkflows/local/post_imputation_qc'
-include { PREPARE_PRS         } from '../subworkflows/local/prepare_prs'
+include { INPUT_CHECK               } from '../subworkflows/local/input_check'
+include { PREPROCESS_QC             } from '../subworkflows/local/preprocess_qc'
+include { PREPARE_IMPUTATION        } from '../subworkflows/local/prepare_imputation'
+include { PHASE_IMPUTE              } from '../subworkflows/local/phase_impute'
+include { POST_IMPUTATION_QC        } from '../subworkflows/local/post_imputation_qc'
+include { PREPARE_PRS               } from '../subworkflows/local/prepare_prs'
+include { NEXTFLOW_RUN as PGSC_CALC } from '../modules/local/nextflow/run/main'
 
 
 workflow PRS_MENDEL {
@@ -50,6 +51,13 @@ workflow PRS_MENDEL {
     // 6. Join all chromosomes into one VCF per sampleset (input for pgsc_calc)
     PREPARE_PRS(POST_IMPUTATION_QC.out.vcf)
 
+    // 7. Optional: compute the PRS with pgsc_calc, run as a child pipeline
+    ch_pgsc_input = params.run_pgsc_calc
+        ? PREPARE_PRS.out.samplesheet_work.map { meta, csv -> [ meta, csv.toString() ] }
+        : channel.empty()
+
+    PGSC_CALC(ch_pgsc_input, 'pgscatalog/pgsc_calc', "${workflow.workDir}/pgsc_calc")
+
 
     emit:
     standardized_vcf       = PREPROCESS_QC.out.standardized_vcf
@@ -64,4 +72,5 @@ workflow PRS_MENDEL {
     imputed_stats_filtered = POST_IMPUTATION_QC.out.stats_filtered
     prs_vcf                = PREPARE_PRS.out.vcf
     prs_samplesheet        = PREPARE_PRS.out.samplesheet
+    pgsc_calc_results      = PGSC_CALC.out.results
 }
