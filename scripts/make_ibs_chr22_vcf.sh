@@ -1,19 +1,20 @@
 #!/usr/bin/env bash
-# Build a realistic test VCF (GRCh38, chr22) from the 1000 Genomes high-coverage panel.
+# Build a realistic test VCF (GRCh38, one chromosome, chr22 by default) from the 1000 Genomes high-coverage panel.
 #
 # - 10 unrelated IBS (Iberian) samples
 # - about 1 common SNP every 4 kb (array-like density), unphased genotypes
 # - defects injected on purpose: strand flips, allele switches and duplicated records
 #
-# Usage (from the repository root, after running bin/download_references.sh):
-#   bash scripts/make_ibs_chr22_vcf.sh
+# Usage (from the repository root, after running scripts/download_references.sh):
+#   bash scripts/make_ibs_chr22_vcf.sh [chromosome number, default 22]
 
 set -euo pipefail
+CHR=${1:-22}   # chromosome number
 export LC_ALL=C
 
-PANEL=references/panel/1kGP_high_coverage_Illumina.chr22.filtered.SNV_INDEL_SV_phased_panel.vcf.gz
+PANEL=references/panel/1kGP_high_coverage_Illumina.chr${CHR}.filtered.SNV_INDEL_SV_phased_panel.vcf.gz
 META=references/metadata/20130606_g1k_3202_samples_ped_population.txt
-OUT_VCF=test_data/ibs_chr22_array.vcf
+OUT_VCF=${OUT_VCF:-test_data/ibs_chr${CHR}_array.vcf}
 OUT_SAMPLES=test_data/ibs_test_samples.txt
 TMP=$(mktemp -d)
 
