@@ -15,10 +15,11 @@ Developed as a master's thesis project (bioinformatics).
 
 ## Project status
 
-- Verified end to end on two test datasets (synthetic and chromosome 22 of 1000 Genomes), including an
-  independent recalculation of the PRS (see [Verification](#verification)).
-- **Not done yet:** a full run with the 22 autosomes (RAM and time of Eagle and Minimac4 on large
-  chromosomes are not measured) and a run with the real dataset.
+- Verified on three test datasets (see [Verification](#verification)): synthetic, chromosome 22 of
+  1000 Genomes (end to end, including an independent recalculation of the PRS) and chromosome 1 (up to the
+  joined imputed VCF, to measure memory and time).
+- **Not done yet:** a full run with the 22 autosomes and a run with the real dataset. The memory and time
+  measured on chromosome 1 with 10 samples are in [Resources and run time](#resources-and-run-time).
 - Several decisions are provisional and marked as such below.
 
 ## Requirements
@@ -104,7 +105,7 @@ preparing the pgsc_calc input (see [Computing the PRS](#computing-the-prs)).
 | `pgsc_min_overlap` | `0.75` | Minimum fraction of score variants found in the data (pgsc_calc default). |
 
 Only for `prepare_panel.nf`: `panel_vcf` (glob of the panel VCF files) and `panel_exclude_samples`
-(test only: samples to remove from the panel).
+(test only: comma-separated list of samples to remove from the panel).
 
 ## Outputs
 
@@ -127,10 +128,9 @@ The PRS is in `pgsc_calc/results/<sampleset>/score/aggregated_scores.txt.gz` (co
 
 ## Computing the PRS
 
-There are two ways to run pgsc_calc on the output of this pipeline. Both start from the VCF and the
-samplesheet that the pipeline writes in `results/prs_input/`.
+pgsc_calc is run on the VCF and the samplesheet that the pipeline writes in `results/prs_input/`.
 
-**A. Chained execution (one command).** With `--run_pgsc_calc` the module `NEXTFLOW_RUN` launches
+**Chained execution (supported way, one command).** With `--run_pgsc_calc` the module `NEXTFLOW_RUN` launches
 `nextflow run pgscatalog/pgsc_calc -r <pgsc_calc_version> ...` as a child process. The child pipeline
 runs in `work/pgsc_calc/<sampleset>/`, a fixed folder without `nextflow.config`, so that it is not
 affected by this repository's configuration and `-resume` works also in the child pipeline. The exact
@@ -139,7 +139,10 @@ directory of `PGSC_CALC`. The idea comes from
 [nf-cascade](https://github.com/mahesh-panchal/nf-cascade), a proof of concept by its author, and the
 module in this repository is a simplified rewrite.
 
-**B. Separate execution.** Run pgsc_calc by hand, from a directory that has no `nextflow.config`:
+**Alternative: separate execution.** Because the joined VCF and the samplesheet are published, pgsc_calc
+can also be run by hand, for example with another score, even if `work/` was deleted. It is also the
+fallback if the chained execution fails in another environment. Run it from a directory that has no
+`nextflow.config`: launching it from the root of this repository mixes both configurations.
 
     nextflow run pgscatalog/pgsc_calc -r v2.3.0 -profile docker \
         --input /absolute/path/to/results/prs_input/<sampleset>.pgsc_calc_samplesheet.csv \
@@ -168,15 +171,42 @@ The panel is prepared once (structural variants removed, BCF and msav formats) w
 
     nextflow run prepare_panel.nf -profile docker --panel_vcf 'references/panel/*.vcf.gz' --outdir references/prepared
 
-For the chromosome 22 test, the samples used as test data (and their relatives) must be removed from
-the panel, adding `--panel_exclude_samples test_data/panel_exclude_samples.txt`. See
-`test_data/README.md`.
+For the tests, the samples used as test data (and their relatives, 15 in total, listed one per line in
+`test_data/panel_exclude_samples.txt`) must be removed from the panel, so that the imputation is not
+tested against the samples themselves. `--panel_exclude_samples` takes a comma-separated list:
+
+    nextflow run prepare_panel.nf -profile docker \
+        --panel_vcf 'references/panel/*chr22.*.vcf.gz' \
+        --panel_exclude_samples "$(paste -sd, test_data/panel_exclude_samples.txt)" \
+        --outdir references/prepared
+
+The panel prepared this way (3,187 samples) is only for the tests. **The panel for real data must be
+prepared without `--panel_exclude_samples`** (all 3,202 samples). The pattern `*chr22.*` is used so that
+`chr1` does not also match `chr10` to `chr19`.
 
 Notes:
 - The Eagle genetic map names chromosomes without the `chr` prefix (`22`), while the data and
   the panel use `chr22`. Eagle accepts this combination (verified on chromosome 22).
 - The genome build of the input data is verified indirectly: a wrong build produces an
   overlap with the panel below `min_panel_overlap` and the pipeline stops.
+
+## Resources and run time
+
+Measured on a laptop with 12 cores and 32 GB of RAM (limits in `conf/base.config`: 12 cpus, 28 GB).
+
+| Item | Chromosome 22 | Chromosome 1 |
+|---|---|---|
+| Panel VCF (download) | 426 MB | 2.3 GB (18.6 min) |
+| Prepared panel (BCF + msav) | 394 MB | 1.7 GB + 356 MB |
+| Panel preparation | not measured | 14.5 min (`BCFTOOLS_VIEW_PANEL` 9.3 min, `MINIMAC4_COMPRESSREF` 5.1 min) |
+
+Run of the pipeline on chromosome 1 with 10 samples (up to the joined VCF, without pgsc_calc): 2 min 55 s,
+15 processes, none failed. Peak memory: Eagle2 about 0.5 GB and Minimac4 about 0.8 GB (the Nextflow trace
+and `docker stats` agree), `PANEL_CHECK` 19 MB. All are far below the default limits of their labels
+(4 GB for Eagle2, 12 GB for Minimac4), so `conf/base.config` was not changed.
+
+Not measured yet: more samples (up to 100 are expected), all chromosomes together, and pgsc_calc with the
+complete score. The memory reported for `MINIMAC4_COMPRESSREF` (15 MB) was not cross-checked.
 
 ## Design decisions
 
@@ -187,6 +217,7 @@ Notes:
 | Variants that do not match the panel (`switch`, `flip`) are removed, not corrected | Simpler and safer. Provisional: revise it if the real data has a large fraction of them. A/T and C/G variants cannot be told apart by strand. |
 | No reference FASTA | The overlap with the panel validates the build indirectly, and array data does not need indel realignment. Provisional. |
 | `min_imputation_r2 = 0.3`, genotyped variants always kept | In the chromosome 22 test it keeps 81% of the common variants (r2 0.867), while 0.8 loses 18% of the common variants and only improves r2 by 0.07. It is a parameter, so it can be used for a sensitivity analysis. |
+| Imputed indels are kept | The default score `PGS002759` has 1,091,613 variants and none has an indel allele, so imputed indels do not contribute to this PRS. They are kept because the score is a parameter (another score may include indels) and they do not cost much. Provisional. |
 | HWE `1e-6` using all samples together | For a polygenic trait the bias from mixing cases and controls is negligible. Documented as a limitation. |
 | pgsc_calc run once per cohort, on a single VCF with all chromosomes | It is the path verified in the tests (`chromosome ALL`). Provisional: if the joined VCF is too large with the real data, use one row per chromosome in the samplesheet. |
 | pgsc_calc as a child pipeline, version fixed with `-r` | Avoids coupling versions and configuration. Importing it as a subworkflow was discarded. |
@@ -225,6 +256,21 @@ common variants: 0.035 / 0.229 / 0.341 / 0.562 / 0.864. This is a reference, not
 it depends on the marker density of the test (6,302 markers in chromosome 22, below a commercial array).
 Real accuracy cannot be evaluated because some relatives of the test samples are not in the pedigree.
 
+Chromosome 1 test: same 10 samples, generated outside the repository with
+`OUT_VCF=<path> bash scripts/make_ibs_chr22_vcf.sh 1`. It has 49,506 records, with 418 strand flips,
+417 allele switches and 17 duplicated records injected.
+
+| Step | Variants |
+|---|---|
+| Input | 49,506 |
+| After QC | 40,165 |
+| Panel check | 39,476 `match` / 348 `switch` / 341 `flip` (`mismatch` 0, `absent` 0, overlap 0.983) |
+| Imputed | 5,751,396 |
+| After R2 >= 0.3 | 748,635 |
+
+The proportions are similar to chromosome 22 (98.3% `match` in the panel check, 13.0% of the imputed
+variants kept by the R2 filter). Imputation accuracy and the PRS were not evaluated for chromosome 1.
+
 ### PRS verification (test `ibs-chr22`)
 
 The PRS of the 10 test samples was recomputed independently with bcftools and awk (sum of effect weight
@@ -261,9 +307,13 @@ missed one variant, which explained a difference of 4.3e-05 in one sample.
 - HWE is computed with cases and controls together.
 - The PRS is only comparable within the cohort. It is not an absolute risk.
 - `PANEL_CHECK` removes the variants with strand or allele-order differences instead of correcting them.
-- In the reference panel (and therefore in the imputed VCF), 10,754 of 138,575 records (7.8%) have an ID
-  that is different from `CHROM:POS:REF:ALT`. The PRS is not affected, because pgsc_calc builds the IDs
-  from the coordinates, but the cause is under investigation.
+- The IDs of the reference panel do not always match `CHROM:POS:REF:ALT`. In the original 1000 Genomes
+  file of chromosome 22 this happens in 80,761 of 1,066,557 records (7.6%), and Minimac4 inherits the IDs:
+  10,754 of 138,575 records (7.8%) of the filtered imputed VCF. Of these, 9,895 are indels and 859 are SNPs;
+  the position written in the ID is 0 to 5 bases after `POS` (always equal or later), and there are no
+  duplicated IDs. The PRS is not affected, because pgsc_calc builds the IDs from the coordinates, and
+  `PANEL_CHECK` compares `CHROM`, `POS`, `REF` and `ALT`, not the ID. The cause was not investigated;
+  never join variants by ID.
 - The score (`PGS002759`: GRCh38, about 1.09 million variants, from a GWAS of 480,359 European
   individuals, GCST005839) is provisional until it is confirmed by the supervisor. Alternatives for a
   sensitivity analysis: `PGS003333` (GRCh37) and `PGS004760` (hg38, PRSmixPlus).
