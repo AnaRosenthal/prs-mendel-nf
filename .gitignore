@@ -19,3 +19,6 @@ __pycache__/
 
 # Reference data (large, downloaded separately)
 references/
+
+# Temporary files of test runs
+test_runs/
