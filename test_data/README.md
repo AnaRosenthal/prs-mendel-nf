@@ -83,3 +83,19 @@ These values are a reference, not exact expected values. They depend on the arra
 the test file (6,302 typed SNPs on chr22, lower than a typical commercial array), on the size
 of the panel, and on the chosen samples. Some records have AF=0 in the output: they are variants
 carried only by the 15 samples removed from the panel, so they cannot be imputed.
+
+## Input of the 22-chromosome test (`-profile test_full`)
+
+The VCF is too large to be stored in the repository (about 593,786 records). It is generated outside
+`test_data/` with:
+
+    bash scripts/make_ibs_test_full.sh
+
+This builds the same 10 IBS samples used for chromosome 22 for each chromosome (`make_ibs_test_vcf.sh`),
+joins them in numeric order and writes the samplesheet to `test_runs/ibs_chr1-22/` (ignored by Git). It takes
+about 1 hour. It also needs the test panel for the 22 chromosomes (see the README, Reference data).
+
+Expected values (22 autosomes, full run with pgsc_calc): 593,786 input records; 184 processes, none failed;
+pgsc_calc matches 1,001,186 of the 1,091,613 score variants (91.7%); maximum difference between the
+independent PRS and the `SUM` of pgsc_calc 4.7e-06. The script was run by hand in separate steps when
+these values were obtained; running it as a single script has not been tested yet.
