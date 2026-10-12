@@ -382,10 +382,13 @@ of the PRS.
   sensitivity analysis: `PGS003333` (GRCh37) and `PGS004760` (hg38, PRSmixPlus).
 - The chain with pgsc_calc runs a Nextflow pipeline inside another one. It is a proof of concept and it was
   tested only with Nextflow 26.04.3 and pgsc_calc v2.3.0.
-- With the 22 chromosomes, the filter `R2 >= 0.3` could leave fewer than 75% of the score variants and
-  make pgsc_calc stop (`pgsc_min_overlap`). This is not tested yet.
+- With the 22-chromosome test, 91.7% of the score variants were matched after the filter `R2 >= 0.3`,
+  above the `pgsc_min_overlap` of 0.75. With real data this fraction may differ. If it falls below the
+  threshold pgsc_calc stops; the options are to lower `pgsc_min_overlap` or `min_imputation_r2`, a
+  scientific decision to be taken with the supervisor.
+- Memory and time were measured with 10 samples. Runs with up to 100 samples were not tested.
 - The chromosomes are joined in alphabetical order of the file name (`chr1, chr10, chr11, ...`), imposed by
-  the nf-core module. tabix accepts it; its effect on PLINK2 inside pgsc_calc is not tested yet.
+  the nf-core module. tabix and PLINK2 inside pgsc_calc accept it (verified in the 22-chromosome test).
 
 ## Repository structure
 
@@ -408,5 +411,12 @@ of the PRS.
   https://doi.org/10.1038/s41588-021-00783-5
 - nf-core framework: https://doi.org/10.1038/s41587-020-0439-x
 - nf-cascade (idea of the `NEXTFLOW_RUN` module): https://github.com/mahesh-panchal/nf-cascade
-- Tools: Eagle2, Minimac4, PLINK2, bcftools. Reference panel: 1000 Genomes high-coverage (NYGC).
+- Nextflow: Di Tommaso et al. (2017), Nature Biotechnology 35:316-319. https://doi.org/10.1038/nbt.3820
+- Eagle2 (phasing): Loh et al. (2016), Nature Genetics 48:1443-1448. https://doi.org/10.1038/ng.3679
+- Michigan Imputation Server and Minimac imputation methods: Das et al. (2016), Nature Genetics
+  48:1284-1287. https://doi.org/10.1038/ng.3656. Minimac4 software: https://github.com/statgen/Minimac4
+- PLINK 2 (QC): Chang et al. (2015), GigaScience 4:7. https://doi.org/10.1186/s13742-015-0047-8
+- bcftools: Danecek et al. (2021), GigaScience 10(2):giab008. https://doi.org/10.1093/gigascience/giab008
+- Reference panel, 1000 Genomes high-coverage (NYGC): Byrska-Bishop et al. (2022), Cell 185:3426-3440.
+  https://doi.org/10.1016/j.cell.2022.08.004
 
