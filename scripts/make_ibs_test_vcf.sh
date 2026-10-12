@@ -6,7 +6,7 @@
 # - defects injected on purpose: strand flips, allele switches and duplicated records
 #
 # Usage (from the repository root, after running scripts/download_references.sh):
-#   bash scripts/make_ibs_chr22_vcf.sh [chromosome number, default 22]
+#   bash scripts/make_ibs_test_vcf.sh [chromosome number, default 22]
 
 set -euo pipefail
 CHR=${1:-22}   # chromosome number

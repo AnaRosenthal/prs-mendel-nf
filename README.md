@@ -59,8 +59,8 @@ Real data (command not tested yet with the 22 chromosomes):
 
     nextflow run main.nf -profile docker \
         --input samplesheet.csv \
-        --panel_bcf 'references/prepared/bcf/*.bcf.gz' \
-        --panel_msav 'references/prepared/msav/*.msav' \
+        --panel_bcf 'references/prepared_panel_test_chr22/bcf/*.bcf.gz' \
+        --panel_msav 'references/prepared_panel_test_chr22/msav/*.msav' \
         --eagle_map references/maps/Eagle_v2.4.1/tables/genetic_map_hg38_withX.txt.gz \
         --run_pgsc_calc
 
@@ -169,7 +169,7 @@ and `--eagle_map` without changing the code.
 
 The panel is prepared once (structural variants removed, BCF and msav formats) with:
 
-    nextflow run prepare_panel.nf -profile docker --panel_vcf 'references/panel/*.vcf.gz' --outdir references/prepared
+    nextflow run prepare_panel.nf -profile docker --panel_vcf 'references/panel/*.vcf.gz' --outdir references/prepared_panel
 
 For the tests, the samples used as test data (and their relatives, 15 in total, listed one per line in
 `test_data/panel_exclude_samples.txt`) must be removed from the panel, so that the imputation is not
@@ -178,7 +178,7 @@ tested against the samples themselves. `--panel_exclude_samples` takes a comma-s
     nextflow run prepare_panel.nf -profile docker \
         --panel_vcf 'references/panel/*chr22.*.vcf.gz' \
         --panel_exclude_samples "$(paste -sd, test_data/panel_exclude_samples.txt)" \
-        --outdir references/prepared
+        --outdir references/prepared_panel_test_chr22
 
 The panel prepared this way (3,187 samples) is only for the tests. **The panel for real data must be
 prepared without `--panel_exclude_samples`** (all 3,202 samples). The pattern `*chr22.*` is used so that
@@ -257,7 +257,7 @@ it depends on the marker density of the test (6,302 markers in chromosome 22, be
 Real accuracy cannot be evaluated because some relatives of the test samples are not in the pedigree.
 
 Chromosome 1 test: same 10 samples, generated outside the repository with
-`OUT_VCF=<path> bash scripts/make_ibs_chr22_vcf.sh 1`. It has 49,506 records, with 418 strand flips,
+`OUT_VCF=<path> bash scripts/make_ibs_test_vcf.sh 1`. It has 49,506 records, with 418 strand flips,
 417 allele switches and 17 duplicated records injected.
 
 | Step | Variants |

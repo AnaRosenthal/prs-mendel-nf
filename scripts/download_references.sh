@@ -13,7 +13,7 @@ OUT=references
 BASE=https://ftp.1000genomes.ebi.ac.uk/vol1/ftp
 PANEL_URL=${BASE}/data_collections/1000G_2504_high_coverage/working/20220422_3202_phased_SNV_INDEL_SV
 
-mkdir -p ${OUT}/panel ${OUT}/fasta ${OUT}/maps ${OUT}/metadata
+mkdir -p ${OUT}/panel ${OUT}/maps ${OUT}/metadata
 
 # Sample metadata (population labels)
 wget -c -P ${OUT}/metadata \

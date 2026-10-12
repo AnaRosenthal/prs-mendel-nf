@@ -9,7 +9,7 @@
 
     Usage:
       nextflow run prepare_panel.nf -profile docker \
-          --panel_vcf 'references/panel/*.vcf.gz' --outdir references/prepared
+          --panel_vcf 'references/panel/*.vcf.gz' --outdir references/prepared_panel
 ----------------------------------------------------------------------------------------
 */
 
