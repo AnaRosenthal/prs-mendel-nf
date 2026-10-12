@@ -15,11 +15,12 @@ Developed as a master's thesis project (bioinformatics).
 
 ## Project status
 
-- Verified on three test datasets (see [Verification](#verification)): synthetic, chromosome 22 of
-  1000 Genomes (end to end, including an independent recalculation of the PRS) and chromosome 1 (up to the
-  joined imputed VCF, to measure memory and time).
-- **Not done yet:** a full run with the 22 autosomes and a run with the real dataset. The memory and time
-  measured on chromosome 1 with 10 samples are in [Resources and run time](#resources-and-run-time).
+- Verified on four test datasets (see [Verification](#verification)): synthetic, chromosome 22 of
+  1000 Genomes (end to end, including an independent recalculation of the PRS), chromosome 1 (up to the
+  joined imputed VCF, to measure memory and time) and a full run with the 22 autosomes (10 samples, end to
+  end including pgsc_calc and an independent recalculation of the PRS).
+- **Not done yet:** a run with the real dataset, and a measurement of memory and time with up to 100
+  samples. Memory and time measured so far are in [Resources and run time](#resources-and-run-time).
 - Several decisions are provisional and marked as such below.
 
 ## Requirements
@@ -184,29 +185,60 @@ The panel prepared this way (3,187 samples) is only for the tests. **The panel f
 prepared without `--panel_exclude_samples`** (all 3,202 samples). The pattern `*chr22.*` is used so that
 `chr1` does not also match `chr10` to `chr19`.
 
+For the test with the 22 autosomes (profile `test_full`), the panel is prepared in the same way from all
+the chromosomes:
+
+    nextflow run prepare_panel.nf -profile docker \
+        --panel_vcf 'references/panel/*.vcf.gz' \
+        --panel_exclude_samples "$(paste -sd, test_data/panel_exclude_samples.txt)" \
+        --outdir references/prepared_panel_test_chr1-22
+
+Folders in `references/`: `panel/` (raw download), `maps/`, `metadata/`, `prepared_panel/` (panel for real
+data, 3,202 samples), `prepared_panel_test_chr22/` and `prepared_panel_test_chr1-22/` (test panels, 3,187
+samples).
+
 Notes:
 - The Eagle genetic map names chromosomes without the `chr` prefix (`22`), while the data and
   the panel use `chr22`. Eagle accepts this combination (verified on chromosome 22).
 - The genome build of the input data is verified indirectly: a wrong build produces an
   overlap with the panel below `min_panel_overlap` and the pipeline stops.
+- Only the autosomes (chromosomes 1 to 22) are processed. The default score, `PGS002759`, has no variants
+  on chromosome X: the 1,091,613 variants of the score are all on chromosomes 1 to 22 (counted in the
+  pgsc_calc match log), so imputing chromosome X would not change the PRS. If another score is used, check
+  this first, for example with:
+
+      zcat <sampleset>_log.csv.gz | cut -d, -f3 | sort | uniq -c
 
 ## Resources and run time
 
 Measured on a laptop with 12 cores and 32 GB of RAM (limits in `conf/base.config`: 12 cpus, 28 GB).
 
-| Item | Chromosome 22 | Chromosome 1 |
-|---|---|---|
-| Panel VCF (download) | 426 MB | 2.3 GB (18.6 min) |
-| Prepared panel (BCF + msav) | 394 MB | 1.7 GB + 356 MB |
-| Panel preparation | not measured | 14.5 min (`BCFTOOLS_VIEW_PANEL` 9.3 min, `MINIMAC4_COMPRESSREF` 5.1 min) |
+| Item | Chromosome 22 | Chromosome 1 | 22 autosomes |
+|---|---|---|---|
+| Panel VCF (download) | 426 MB | 2.3 GB (18.6 min) | 28 GB |
+| Prepared panel (BCF + msav) | 394 MB | 1.7 GB + 356 MB | 26 GB |
+| Panel preparation | not measured | 14.5 min (`BCFTOOLS_VIEW_PANEL` 9.3 min, `MINIMAC4_COMPRESSREF` 5.1 min) | 2 h 31 min (run in parallel with other work) |
 
 Run of the pipeline on chromosome 1 with 10 samples (up to the joined VCF, without pgsc_calc): 2 min 55 s,
-15 processes, none failed. Peak memory: Eagle2 about 0.5 GB and Minimac4 about 0.8 GB (the Nextflow trace
-and `docker stats` agree), `PANEL_CHECK` 19 MB. All are far below the default limits of their labels
-(4 GB for Eagle2, 12 GB for Minimac4), so `conf/base.config` was not changed.
+15 processes, none failed.
 
-Not measured yet: more samples (up to 100 are expected), all chromosomes together, and pgsc_calc with the
-complete score. The memory reported for `MINIMAC4_COMPRESSREF` (15 MB) was not cross-checked.
+Run of the pipeline with the 22 autosomes and 10 samples, including pgsc_calc: 24 min 36 s, 184
+processes, none failed. Peak memory per chromosome (Nextflow trace):
+
+| Process | Peak memory | Time per chromosome |
+|---|---|---|
+| `EAGLE2` | 219 - 468 MB | 27 s - 2 min 12 s |
+| `MINIMAC4_IMPUTE` | 0.70 - 1.0 GB | 12 s - 1 min 30 s |
+| `MINIMAC4_COMPRESSREF` | about 14 MB | 7 min 51 s - 9 min 54 s (largest chromosomes) |
+| `PANEL_CHECK` | about 19 MB | about 1.5 min (chromosomes 1 and 2) |
+| `BCFTOOLS_CONCAT` (all chromosomes) | 38 MB | 29 s |
+| `PGSC_CALC` (child pipeline) | not recorded by the trace | 6 min 52 s |
+
+All are far below the default limits of their labels (4 GB for Eagle2, 12 GB for Minimac4), so
+`conf/base.config` was not changed.
+
+Not measured yet: more samples (up to 100 are expected). With 10 samples the memory margin is about 12
+times for Minimac4, so the risk is expected to be low (hypothesis, not verified).
 
 ## Design decisions
 
@@ -297,6 +329,37 @@ This validates the mechanics, not the biological meaning of the PRS.
 Do not join variants by the ID column of the imputed VCF: the IDs inherited from the reference panel do
 not always match `CHROM:POS:REF:ALT` (see Limitations). The first version of this check joined by ID and
 missed one variant, which explained a difference of 4.3e-05 in one sample.
+
+### Full run (test `ibs-chr1-22`, 22 autosomes)
+
+The 10 test samples (same as for chromosome 22) were generated for the 22 autosomes (593,786 input records,
+with injected flips, switches and duplicates) and run with `-profile docker,test_full --run_pgsc_calc`,
+using the real `pgsc_min_overlap` of 0.75 and `min_imputation_r2` of 0.3.
+
+- pgsc_calc matched 1,001,186 of the 1,091,613 variants of the score (91.7%), above the threshold of 0.75
+  (`DENOM` = 2,002,372 = 2 x 1,001,186).
+- The joined VCF has the chromosomes in alphabetical order (`chr1 chr10 chr11 ... chr2 ...`), because
+  `bcftools concat` sorts the input files by name. PLINK2 inside pgsc_calc accepts it.
+- Independent recalculation of the PRS (same method as above, tolerance fixed in advance: 1e-5). The
+  recalculation used 1,001,186 variants, the same as pgsc_calc.
+
+| Sample | Independent | pgsc_calc | Abs. difference |
+|---|---|---|---|
+| HG01500 |  0.18968370 |  0.189679 | 4.7e-06 |
+| HG01501 |  0.45570324 |  0.455699 | 4.24e-06 |
+| HG01503 |  0.17757408 |  0.177572 | 2.08e-06 |
+| HG01504 |  0.64935084 |  0.649348 | 2.84e-06 |
+| HG01506 |  0.17634067 |  0.176339 | 1.67e-06 |
+| HG01507 |  0.16637259 |  0.166369 | 3.59e-06 |
+| HG01509 | -0.08658617 | -0.08659 | 3.83e-06 |
+| HG01510 |  0.08013436 |  0.0801341 | 2.6e-07 |
+| HG01512 |  0.27296179 |  0.27296 | 1.79e-06 |
+| HG01513 |  0.43806821 |  0.438064 | 4.21e-06 |
+
+Maximum difference: 4.7e-06, below the tolerance. The independent value is slightly higher in all 10
+samples, which suggests a systematic effect (possibly numerical precision, e.g. dosage rounding in PLINK2);
+this was not investigated. As for chromosome 22, this validates the mechanics, not the biological meaning
+of the PRS.
 
 ## Limitations
 
