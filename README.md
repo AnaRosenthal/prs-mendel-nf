@@ -226,7 +226,7 @@ Measured on a laptop with 12 cores and 32 GB of RAM (limits in `conf/base.config
 |---|---|---|---|
 | Panel VCF (download) | 426 MB | 2.3 GB (18.6 min) | 28 GB |
 | Prepared panel (BCF + msav) | 394 MB | 1.7 GB + 356 MB | 26 GB |
-| Panel preparation | not measured | 14.5 min (`BCFTOOLS_VIEW_PANEL` 9.3 min, `MINIMAC4_COMPRESSREF` 5.1 min) | 2 h 31 min (run in parallel with other work) |
+| Panel preparation | not measured | 14.5 min (`BCFTOOLS_VIEW_PANEL` 9.3 min, `MINIMAC4_COMPRESSREF` 5.1 min) | 2 h 31 min for the test panel (run in parallel with other work); 2 h 7 min for the real panel (3,202 samples, 26 GB) |
 
 Run of the pipeline on chromosome 1 with 10 samples (up to the joined VCF, without pgsc_calc): 2 min 55 s,
 15 processes, none failed.

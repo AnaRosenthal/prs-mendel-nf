@@ -97,5 +97,6 @@ about 1 hour. It also needs the test panel for the 22 chromosomes (see the READM
 
 Expected values (22 autosomes, full run with pgsc_calc): 593,786 input records; 184 processes, none failed;
 pgsc_calc matches 1,001,186 of the 1,091,613 score variants (91.7%); maximum difference between the
-independent PRS and the `SUM` of pgsc_calc 4.7e-06. The script was run by hand in separate steps when
-these values were obtained; running it as a single script has not been tested yet.
+independent PRS and the `SUM` of pgsc_calc 4.7e-06. The script was run again as a single script and
+reproduced the same records: `bcftools view -H ibs_chr1-22_array.vcf | md5sum` gives
+`e5218ba12030280f15d02e93b5dfb309` (the header is excluded because it contains the date).
