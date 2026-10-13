@@ -30,7 +30,7 @@ workflow PREPARE_PRS {
     def prs_dir = file(params.outdir).toAbsolutePath().toString() + '/prs_input'
 
     ch_samplesheet = ch_prs_vcf
-        .map { meta, vcf, tbi ->
+        .map { meta, vcf, _tbi ->
             def prefix = "${prs_dir}/${vcf.name.replace('.vcf.gz', '')}"
             def header = 'sampleset,path_prefix,chrom,format,vcf_genotype_field'
             [ "${meta.id}.pgsc_calc_samplesheet.csv", "${header}\n${meta.id},${prefix},,vcf,DS" ]
@@ -42,7 +42,7 @@ workflow PREPARE_PRS {
     // Samplesheet for the child pipeline: path_prefix points to the VCF in the work directory,
     // because the published copy may not exist yet when pgsc_calc starts.
     ch_samplesheet_work = ch_prs_vcf
-        .map { meta, vcf, tbi ->
+        .map { meta, vcf, _tbi ->
             def prefix = vcf.toRealPath().toString().replace('.vcf.gz', '')
             def header = 'sampleset,path_prefix,chrom,format,vcf_genotype_field'
             [ "${meta.id}.pgsc_calc_internal.csv", "${header}\n${meta.id},${prefix},,vcf,DS" ]

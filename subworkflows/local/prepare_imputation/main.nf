@@ -18,7 +18,7 @@ workflow PREPARE_IMPUTATION {
 
     // One element per sampleset and per chromosome that has a panel: [ meta, vcf, tbi ]
     ch_split_input = ch_vcf_qc
-        .combine( ch_panel.map { chr, bcf, csi -> chr } )
+        .combine( ch_panel.map { chr, _bcf, _csi -> chr } )
         .map { meta, vcf, tbi, chr -> [ meta + [chr: chr], vcf, tbi ] }
 
     BCFTOOLS_VIEW_SPLIT(ch_split_input, [], [], [])
@@ -29,7 +29,7 @@ workflow PREPARE_IMPUTATION {
     ch_to_check = ch_vcf_chr
         .map { meta, vcf, tbi -> [ meta.chr, meta, vcf, tbi ] }
         .combine( ch_panel, by: 0 )
-        .map { chr, meta, vcf, tbi, bcf, csi -> [ meta, vcf, tbi, bcf, csi ] }
+        .map { _chr, meta, vcf, tbi, bcf, csi -> [ meta, vcf, tbi, bcf, csi ] }
 
     // Remove variants that are not compatible with the panel; stop if the overlap is too low
     PANEL_CHECK(ch_to_check)

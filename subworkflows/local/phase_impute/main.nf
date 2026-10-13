@@ -26,7 +26,7 @@ workflow PHASE_IMPUTE {
     ch_to_phase = ch_vcf_checked
         .map { meta, vcf, tbi -> [ meta.chr, meta, vcf, tbi ] }
         .combine( ch_panel, by: 0 )
-        .map { chr, meta, vcf, tbi, bcf, csi -> [ meta, vcf, tbi, bcf, csi, map_file ] }
+        .map { _chr, meta, vcf, tbi, bcf, csi -> [ meta, vcf, tbi, bcf, csi, map_file ] }
 
     // Phase the target genotypes using the reference panel
     EAGLE2(ch_to_phase)
@@ -40,7 +40,7 @@ workflow PHASE_IMPUTE {
     ch_to_impute = ch_vcf_phased
         .map { meta, vcf, tbi -> [ meta.chr, meta, vcf, tbi ] }
         .combine( ch_msav, by: 0 )
-        .map { chr, meta, vcf, tbi, msav -> [ meta, vcf, tbi, msav, [], '' ] }
+        .map { _chr, meta, vcf, tbi, msav -> [ meta, vcf, tbi, msav, [], '' ] }
 
     MINIMAC4_IMPUTE(ch_to_impute, false)
 

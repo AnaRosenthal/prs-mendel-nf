@@ -40,7 +40,7 @@ process NEXTFLOW_RUN {
         'NXF_HOME', 'NXF_ASSETS', 'NXF_TEMP', 'NXF_PLUGINS_DIR', 'NXF_JAVA_HOME'
     ]
     def child_env = System.getenv()
-        .findAll { name, value -> !name.startsWith('NXF') || name in nxf_passthrough }
+        .findAll { name, _value -> !name.startsWith('NXF') || name in nxf_passthrough }
         .collect { name, value -> "${name}=${value}".toString() }
 
     def cmd = [ 'nextflow', 'run', pipeline ] +
