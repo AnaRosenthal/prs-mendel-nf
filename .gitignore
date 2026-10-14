@@ -12,6 +12,7 @@ results/
 *.bam
 *.sam
 !test_data/*.vcf
+data/
 
 # Python
 __pycache__/
