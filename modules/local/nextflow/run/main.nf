@@ -8,7 +8,8 @@
     - It is a native process (exec:), so it runs Groovy code, not a container.
     - Paths come in as plain strings (val), not as 'path'. With 'path', Nextflow would watch
       the folder, see that the child pipeline changes it, and invalidate the cache.
-    - The child pipeline always runs in the same folder, so that -resume works.
+    - The child pipeline runs in a folder named after the sampleset and a hash of the samplesheet,
+      so -resume works for the same input and never reuses the cache of a different one.
     - Arguments for the child pipeline (version, profile, parameters) go in ext.args.
 */
 
@@ -26,8 +27,14 @@ process NEXTFLOW_RUN {
     exec:
     def args = (task.ext.args ?: '').toString()
 
-    // Folder where the child pipeline runs (it must not contain a nextflow.config)
-    def child_dir = file("${cache_dir}/${meta.id}")
+    // Folder where the child pipeline runs (it must not contain a nextflow.config).
+    // The folder name includes a hash of the samplesheet content. The samplesheet holds the
+    // path of the input VCF, so a new VCF gives a new folder and the child pipeline cannot
+    // reuse genotypes converted from an older VCF (pgsc_calc caches them with storeDir,
+    // keyed by file name only). The same VCF gives the same folder, so -resume still works.
+    def sheet_bytes = file(samplesheet.toString()).text.getBytes('UTF-8')
+    def sheet_hash  = java.util.UUID.nameUUIDFromBytes(sheet_bytes).toString().take(8)
+    def child_dir   = file("${cache_dir}/${meta.id}_${sheet_hash}")
     child_dir.mkdirs()
 
     // Results of the child pipeline go to this task folder
