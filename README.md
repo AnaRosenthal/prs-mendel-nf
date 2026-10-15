@@ -76,6 +76,15 @@ Add `-resume` to reuse the steps that are already computed. Once the results hav
 cache can be deleted with `nextflow clean -f` or by removing the `work/` folder; the final results are
 copies in `--outdir`, so they are not affected.
 
+To keep the results of different runs apart, give each run its own `--outdir` (for example
+`results/my-cohort_PGS002759_r2-0.3`) and put the parameters shared by all runs in a YAML file passed with
+`-params-file`. Parameters given on the command line override the ones in the file.
+
+```bash
+nextflow run main.nf -profile docker -resume -params-file params.yaml \
+    --pgs_id PGS003333 --min_imputation_r2 0.3 --outdir results/my-cohort_PGS003333_r2-0.3
+```
+
 Without `--panel_bcf` the pipeline stops after the QC. Without `--run_pgsc_calc` it stops after
 preparing the pgsc_calc input (see [Computing the PRS](#computing-the-prs)).
 
@@ -142,12 +151,9 @@ pgsc_calc is run on the VCF and the samplesheet that the pipeline writes in `res
 
 **Chained execution (supported way, one command).** With `--run_pgsc_calc` the module `NEXTFLOW_RUN` launches
 `nextflow run pgscatalog/pgsc_calc -r <pgsc_calc_version> ...` as a child process. The child pipeline
-runs in `work/pgsc_calc/<sampleset>/`, a fixed folder without `nextflow.config`, so that it is not
-affected by this repository's configuration and `-resume` works also in the child pipeline. The exact
-command is saved in `nf-cmd.sh` and the log in `child_pipeline.nextflow.log`, both inside the task
-directory of `PGSC_CALC`. The idea comes from
-[nf-cascade](https://github.com/mahesh-panchal/nf-cascade), a proof of concept by its author, and the
-module in this repository is a simplified rewrite.
+runs in `work/pgsc_calc/<sampleset>_<hash>/`, a folder without `nextflow.config` (see the design decisions
+for the hash), so that it is not affected by this repository's configuration and `-resume` works also in the child pipeline. The exact command is saved in `nf-cmd.sh` and the log in `child_pipeline.nextflow.log`, both inside the task
+directory of `PGSC_CALC`. The idea comes from [nf-cascade](https://github.com/mahesh-panchal/nf-cascade), a proof of concept by its author, and the module in this repository is a simplified rewrite.
 
 **Alternative: separate execution.** Because the joined VCF and the samplesheet are published, pgsc_calc
 can also be run by hand, for example with another score, even if `work/` was deleted. It is also the
@@ -262,6 +268,8 @@ times for Minimac4, so the risk is expected to be low (hypothesis, not verified)
 | HWE `1e-6` using all samples together | For a polygenic trait the bias from mixing cases and controls is negligible. Documented as a limitation. |
 | pgsc_calc run once per cohort, on a single VCF with all chromosomes | It is the path verified in the tests (`chromosome ALL`). Provisional: if the joined VCF is too large with the real data, use one row per chromosome in the samplesheet. |
 | pgsc_calc as a child pipeline, version fixed with `-r` | Avoids coupling versions and configuration. Importing it as a subworkflow was discarded. |
+| Child pipeline folder named after a hash of its samplesheet | `pgsc_calc` stores the converted genotypes with `storeDir`, which only checks the file name, not the VCF. With a fixed folder, a new VCF with the same sampleset name silently reused the genotypes of the previous VCF. The samplesheet contains the path of the joined VCF, which changes when the VCF changes, so a new VCF gets an empty folder and the same VCF still resumes. |
+| One container per tool, with a fixed version | bcftools 1.23.1, PLINK2 2.00a2.3, Minimac4 4.1.6, Eagle2 2.4.1 and `pgsc_calc` v2.3.0 (set by parameter) make the runs reproducible. No custom Docker image or conda environment is built. Nextflow only has a minimum version (`>=26.04.0`): use `NXF_VER=26.04.3` to force the validated one. |
 | Local modules where nf-core has no fitting one (`bcftools/norm` needs a FASTA, PLINK2) | nf-core modules are never edited. |
 
 ## Verification
@@ -397,9 +405,12 @@ of the PRS.
   scientific decision to be taken with the supervisor.
 - Only one sampleset (one row of the samplesheet) was tested. Several rows should run independently, but
   this was not tested, and the PRS of different samplesets are not comparable with each other.
-- `NEXTFLOW_RUN` does not clean the cache of the child pipeline (`work/pgsc_calc/<id>/`), which keeps growing
+- `NEXTFLOW_RUN` does not clean the cache of the child pipeline (`work/pgsc_calc/<id>_<hash>/`), which keeps growing
   until it is deleted by hand.
-- Only tested with Docker Desktop, not with Docker Engine, Singularity or conda.
+- Only tested with Docker Desktop, not with Docker Engine or Singularity. With conda, the steps of this
+  pipeline were tested on chromosome 22 and work, but `pgsc_calc` v2.3.0 with its own conda profile fails
+  (`SCORE_AGGREGATE`: missing `zstandard`), so the child pipeline must run with Docker. The PRS computed
+  with conda differs from the Docker one by at most 6.1e-6 (tolerance 1e-5); the cause was not investigated.
 - The published pgsc_calc results are in `pgsc_calc/results/<sampleset>/`: the repeated `results` is cosmetic.
 - The contig names of the input must have the `chr` prefix, like the panel. If the array uses `1` instead of
   `chr1`, the overlap with the panel would be close to 0 and `PANEL_CHECK` would stop the pipeline (it fails
