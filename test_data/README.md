@@ -55,7 +55,7 @@ relationships not recorded in the pedigree may still exist, so this test only ch
 pipeline runs, not the accuracy of the imputation.
 
 
-## Expected values for the IBS test (`-profile test_ibs`)
+## Expected values for the chromosome 22 test (`-profile test_chr22`)
 
 | Step | Expected value |
 |---|---|
@@ -95,8 +95,8 @@ This builds the same 10 IBS samples used for chromosome 22 for each chromosome (
 joins them in numeric order and writes the samplesheet to `test_runs/ibs_chr1-22/` (ignored by Git). It takes
 about 1 hour. It also needs the test panel for the 22 chromosomes (see the README, Reference data).
 
-Expected values (22 autosomes, full run with pgsc_calc): 593,786 input records; 184 processes, none failed;
-pgsc_calc matches 1,001,186 of the 1,091,613 score variants (91.7%); maximum difference between the
-independent PRS and the `SUM` of pgsc_calc 4.7e-06. The script was run again as a single script and
+Expected values (22 autosomes, full run with pgsc_calc and the default score `PGS003333`): 593,786 input records; 184 processes, none failed;
+pgsc_calc matches 998,028 of the 1,088,415 score variants (91.7%); maximum difference between the
+independent PRS (`scripts/verify_prs.sh`) and the `SUM` of pgsc_calc 2.6e-06. The script was run again as a single script and
 reproduced the same records: `bcftools view -H ibs_chr1-22_array.vcf | md5sum` gives
 `e5218ba12030280f15d02e93b5dfb309` (the header is excluded because it contains the date).
