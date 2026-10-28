@@ -21,7 +21,8 @@ Developed as a master's thesis project (bioinformatics).
   end including pgsc_calc and an independent recalculation of the PRS).
 - Run end to end with two array cohorts of 22 and 89 samples (not included in this repository, because
   they are confidential data). Memory and time are in [Resources and run time](#resources-and-run-time).
-- Several decisions are provisional and marked as such below.
+- The design decisions, and the conditions under which they should be revised, are in
+  [Design decisions](#design-decisions).
 
 ## Requirements
 
@@ -276,12 +277,12 @@ and not the variability. Cohorts of more than about 100 samples were not tested.
 |---|---|
 | Eagle2 + Minimac4 for phasing and imputation | Same engine as the Michigan Imputation Server, which makes the method easy to justify. Beagle is the alternative if needed. |
 | 1000 Genomes NYGC panel (GRCh38, 3,202 samples) | The largest public panel that can be downloaded and is natively in GRCh38 (no liftOver). TOPMed is only available through a server and HRC is restricted, so neither allows a reproducible local run. |
-| Variants that do not match the panel (`switch`, `flip`) are removed, not corrected | Simpler and safer. Provisional: revise it if the real data has a large fraction of them. A/T and C/G variants cannot be told apart by strand. |
-| No reference FASTA | The overlap with the panel validates the build indirectly, and array data does not need indel realignment. Provisional. |
+| Variants that do not match the panel (`switch`, `flip`) are removed, not corrected | Simpler and safer. If a dataset has a large fraction of them, correcting instead of removing should be reconsidered (`PANEL_CHECK` reports their number). A/T and C/G variants cannot be told apart by strand. |
+| No reference FASTA | The overlap with the panel validates the build indirectly, and array data does not need indel realignment. |
 | `min_imputation_r2 = 0.3`, genotyped variants always kept | In the chromosome 22 test it keeps 81% of the common variants (r2 0.867), while 0.8 loses 18% of the common variants and only improves r2 by 0.07. It is a parameter, so it can be used for a sensitivity analysis. |
-| Imputed indels are kept | The default score `PGS003333` has 1,088,415 variants and none has an indel allele, so imputed indels do not contribute to this PRS. They are kept because the score is a parameter (another score may include indels) and they do not cost much. Provisional. |
+| Imputed indels are kept | The default score `PGS003333` has 1,088,415 variants and none has an indel allele, so imputed indels do not contribute to this PRS. They are kept because the score is a parameter (another score may include indels) and they do not cost much. |
 | HWE `1e-6` using all samples together | For a polygenic trait the bias from mixing cases and controls is negligible. Documented as a limitation. |
-| pgsc_calc run once per cohort, on a single VCF with all chromosomes | It is the path verified in the tests (`chromosome ALL`). Provisional: if the joined VCF is too large with the real data, use one row per chromosome in the samplesheet. |
+| pgsc_calc run once per cohort, on a single VCF with all chromosomes | It is the path verified in the tests (`chromosome ALL`). If the joined VCF is too large for a cohort, use one row per chromosome in the samplesheet. |
 | pgsc_calc as a child pipeline, version fixed with `-r` | Avoids coupling versions and configuration. Importing it as a subworkflow was discarded. |
 | Child pipeline folder named after a hash of its samplesheet | `pgsc_calc` stores the converted genotypes with `storeDir`, which only checks the file name, not the VCF. With a fixed folder, a new VCF with the same sampleset name silently reused the genotypes of the previous VCF. The samplesheet contains the path of the joined VCF, which changes when the VCF changes, so a new VCF gets an empty folder and the same VCF still resumes. |
 | One container per tool, with a fixed version | bcftools 1.23.1, PLINK2 2.00a2.3, Minimac4 4.1.6, Eagle2 2.4.1 and `pgsc_calc` v2.3.0 (set by parameter) make the runs reproducible. No custom Docker image or conda environment is built. Nextflow only has a minimum version (`>=26.04.0`): use `NXF_VER=26.04.3` to force the validated one. |
