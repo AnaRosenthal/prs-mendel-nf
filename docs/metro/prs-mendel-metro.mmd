@@ -1,0 +1,114 @@
+%%metro title: prs-mendel-nf
+%%metro style: nfcore
+%%metro logo: prs-mendel-nf_logo.png
+%%metro logo_scale: 0.6
+%%metro logo: prs-mendel-nf_logo.png
+%%metro logo_scale: 0.6
+%%metro mode: light
+%%metro mode: light
+%%metro mode: light
+%%metro line: main | Genotypes and imputation | #2db572
+%%metro line: qc | QC statistics | #0570b0 | dashed
+%%metro line: scores | PGS Catalog scoring file | #f5a623
+%%metro file: vcf_in | VCF | Genotype VCF
+%%metro file: prs_out | TSV | PRS
+%%metro file: report_out | HTML | Report
+%%metro legend: bl
+%%metro grid: input_check | 0,0
+%%metro grid: preprocess_qc | 1,0
+%%metro grid: prepare_imputation | 2,0
+%%metro grid: phase_impute | 3,0
+%%metro grid: post_imputation_qc | 3,1
+%%metro grid: prepare_prs | 2,1
+%%metro grid: pgsc_calc | 0,1,1,2
+
+graph LR
+    subgraph input_check [Input check]
+%%metro exit: right | main
+        vcf_in [ ]
+        input_check_step [Samplesheet check]
+        vcf_in --> |main| input_check_step
+    end
+
+    subgraph preprocess_qc [Preprocess & QC]
+%%metro entry: left | main
+%%metro exit: right | main
+        view [bcftools view]
+        stats_raw [bcftools stats]
+        dedup [bcftools dedup]
+        plink2_qc [PLINK2 QC]
+        index_qc [bcftools index]
+        stats_qc [bcftools stats]
+        view --> |main| dedup
+        view --> |qc| stats_raw
+        dedup --> |main| plink2_qc
+        plink2_qc --> |main| index_qc
+        index_qc --> |qc| stats_qc
+    end
+
+    subgraph prepare_imputation [Prepare imputation]
+%%metro entry: left | main
+%%metro exit: right | main
+        split [bcftools view split]
+        panel_check [Panel check]
+        split --> |main| panel_check
+    end
+
+    subgraph phase_impute [Phasing & imputation]
+%%metro entry: left | main
+%%metro exit: bottom | main, qc
+        eagle2 [Eagle2]
+        index_phased [bcftools index]
+        minimac4 [Minimac4]
+        eagle2 --> |main| index_phased
+        index_phased --> |main| minimac4
+    end
+
+    subgraph post_imputation_qc [Post-imputation QC]
+%%metro direction: RL
+%%metro entry: top | main, qc
+%%metro exit: left | main
+        filter [R2 filter]
+        stats_all [bcftools stats all]
+        stats_filtered [bcftools stats filtered]
+        filter --> |qc| stats_filtered
+    end
+
+    subgraph prepare_prs [Prepare PRS]
+%%metro direction: RL
+%%metro entry: right | main
+%%metro exit: left | main
+        concat [bcftools concat]
+    end
+
+    subgraph pgsc_calc [pgsc_calc child pipeline]
+%%metro direction: RL
+%%metro entry: right | main
+        download [Download scorefile]
+        combine [Format scorefiles]
+        make_compat [PLINK2 VCF]
+        match [Match variants]
+        match_combine [Match combine]
+        score [PLINK2 score]
+        aggregate [Score aggregate]
+        report [Score report]
+        prs_out [ ]
+        report_out [ ]
+        download --> |scores| combine
+        combine --> |scores| match
+        make_compat --> |main| match
+        match --> |main,scores| match_combine
+        match_combine --> |main,scores| score
+        score --> |main,scores| aggregate
+        aggregate --> |main,scores| report
+        aggregate --> |main,scores| prs_out
+        report --> |main,scores| report_out
+    end
+
+    input_check_step --> |main| view
+    index_qc --> |main| split
+    panel_check --> |main| eagle2
+    minimac4 --> |main| filter
+    minimac4 --> |qc| stats_all
+    filter --> |main| concat
+    concat --> |main| make_compat

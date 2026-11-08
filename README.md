@@ -4,7 +4,7 @@
 Reproducible Nextflow (DSL2) pipeline that computes a polygenic risk score (PRS) for depression
 from array genotypes in a VCF file.
 
-    VCF -> validation and QC -> panel check -> phasing -> imputation -> post-imputation QC -> pgsc_calc -> PRS
+![prs-mendel-nf pipeline overview](docs/metro/prs-mendel-metro.svg)
 
 The design follows the philosophy of the Michigan Imputation Server: the pipeline does not only run
 the imputation, it also validates the input, checks that it is compatible with the reference panel
