@@ -6,12 +6,13 @@ from array genotypes in a VCF file.
 
 ![prs-mendel-nf pipeline overview](docs/metro/prs-mendel-metro.svg)
 
-The design follows the philosophy of the Michigan Imputation Server: the pipeline does not only run
-the imputation, it also validates the input, checks that it is compatible with the reference panel
-and verifies the results. The final PRS is always computed with
-[pgsc_calc](https://github.com/pgscatalog/pgsc_calc).
+The pipeline takes the genotypes of a genotyping array in a VCF file and, in a single execution,
+validates the input and runs the quality control, checks that the variants are compatible with the
+reference panel, phases (Eagle2) and imputes (Minimac4) the genotypes, filters the imputed variants by
+imputation quality and calculates the PRS with [pgsc_calc](https://github.com/pgscatalog/pgsc_calc).
+Every tool runs in a container of fixed version.
 
-Developed as a master's thesis project (bioinformatics).
+Developed as a master's thesis project in bioinformatics.
 
 ## Project status
 
@@ -277,20 +278,11 @@ Measured on a laptop with 12 cores and 32 GB of RAM (limits in `conf/base.config
 Run of the pipeline on chromosome 1 with 10 samples (up to the joined VCF, without pgsc_calc): 2 min 55 s,
 15 processes, none failed.
 
-Run of the pipeline with the 22 autosomes and 10 samples, including pgsc_calc (with `PGS002759`, the default score at that time; the same test with `PGS003333` took 25 min 24 s): 24 min 36 s, 184
-processes, none failed. Peak memory per chromosome (Nextflow trace):
+Run of the pipeline with the 22 autosomes and 10 samples, including pgsc_calc (score `PGS003333`): 25 min 24 s,
+184 processes, none failed.
 
-| Process | Peak memory | Time per chromosome |
-|---|---|---|
-| `EAGLE2` | 219 - 468 MB | 27 s - 2 min 12 s |
-| `MINIMAC4_IMPUTE` | 0.70 - 1.0 GB | 12 s - 1 min 30 s |
-| `MINIMAC4_COMPRESSREF` | about 14 MB | 7 min 51 s - 9 min 54 s (largest chromosomes) |
-| `PANEL_CHECK` | about 19 MB | about 1.5 min (chromosomes 1 and 2) |
-| `BCFTOOLS_CONCAT` (all chromosomes) | 38 MB | 29 s |
-| `PGSC_CALC` (child pipeline) | not recorded by the trace | 6 min 52 s |
-
-All are far below the default limits of their labels (4 GB for Eagle2, 12 GB for Minimac4), so
-`conf/base.config` was not changed.
+The peak memory of Eagle2 and Minimac4 (at most 0.34 and 1.50 GB in the runs with 22 and 89 samples) was far
+below the default limits of their labels (4 GB and 12 GB), so `conf/base.config` was not changed.
 
 Runs of the pipeline on two array cohorts (22 and 89 samples after QC), including pgsc_calc with `PGS003333`.
 Each run was started from scratch (without `-resume`) on the same laptop:
@@ -458,16 +450,13 @@ the mechanics, not the biological meaning of the PRS.
 - The default score is `PGS003333` (MDD-PRS, built with PRS-CS-auto; 1,088,415 variants, GRCh37 coordinates
   harmonised to GRCh38 by the PGS Catalog; GWAS of 807,553 European individuals, GCST007342; PGS Catalog
   publication PGP000399: Fang et al. (2022), Biol Psychiatry, https://doi.org/10.1016/j.biopsych.2022.06.004).
-  `PGS002759` (GRCh38, 1,091,613 variants, GWAS of 480,359 European individuals, GCST005839; PGP000364:
-  Mars et al. (2022), Am J Hum Genet 109(12):2152-2162, https://doi.org/10.1016/j.ajhg.2022.10.009) and
-  `PGS004760` (hg38, PRSmixPlus) are alternatives for a sensitivity analysis. The scores come from GWAS in
-  European individuals.
+  Other scores of the PGS Catalog can be selected with `--pgs_id`, but only `PGS003333` has been validated.
 - The chain with pgsc_calc runs a Nextflow pipeline inside another one. It is a proof of concept and it was
   tested only with Nextflow 26.04.3 and pgsc_calc v2.3.0.
 - With the 22-chromosome test, 91.7% of the score variants were matched after the filter `R2 >= 0.3`,
   above the `pgsc_min_overlap` of 0.75. With real data this fraction may differ. If it falls below the
   threshold pgsc_calc stops; the options are to lower `pgsc_min_overlap` or `min_imputation_r2`, a
-  scientific decision to be taken with the supervisor.
+  scientific decision that should be taken explicitly.
 - Only one sampleset (one row of the samplesheet) was tested. Several rows should run independently, but
   this was not tested, and the PRS of different samplesets are not comparable with each other.
 - `NEXTFLOW_RUN` does not clean the cache of the child pipeline (`work/pgsc_calc/<id>_<hash>/`), which keeps growing
@@ -500,6 +489,8 @@ the mechanics, not the biological meaning of the PRS.
     bin/                     scripts used by the pipeline (check_panel_alleles.sh)
     scripts/                 development scripts, not run by the pipeline
     test_data/               test samplesheets and VCF files
+    docs/metro/              nf-metro diagram of the pipeline (shown at the top of this README)
+    LICENSE                  MIT licence
 
 ## Citations and credits
 
@@ -516,3 +507,8 @@ the mechanics, not the biological meaning of the PRS.
 - Reference panel, 1000 Genomes high-coverage (NYGC): Byrska-Bishop et al. (2022), Cell 185:3426-3440.
   https://doi.org/10.1016/j.cell.2022.08.004
 
+
+## Licence
+
+MIT licence, see the file `LICENSE`. The modules in `modules/nf-core/` come from
+[nf-core/modules](https://github.com/nf-core/modules), which is also under the MIT licence.
