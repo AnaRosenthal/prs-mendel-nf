@@ -89,6 +89,45 @@ nextflow run main.nf -profile docker -resume -params-file params.yaml \
 Without `--panel_bcf` the pipeline stops after the QC. Without `--run_pgsc_calc` it stops after
 preparing the pgsc_calc input (see [Computing the PRS](#computing-the-prs)).
 
+## Run on your own data
+
+This section describes how to run the pipeline on a new dataset. The prepared reference panel is needed
+once (see [Reference data](#reference-data)); the commands below assume it is in `references/`.
+
+**Step 1. Create a folder for the dataset.** Put the VCF file in it and copy the two templates from
+`assets/`. The folder `data/` is ignored by git, so genotype data are not added to the repository by mistake.
+
+    mkdir -p data/my-cohort
+    cp ~/genotypes.vcf.gz data/my-cohort/genotypes.vcf.gz
+    cp assets/samplesheet_template.csv data/my-cohort/samplesheet.csv
+    cp assets/params_template.yaml data/my-cohort/params.yaml
+
+The VCF must follow the format described in [Input](#input): Illumina array genotypes, GRCh38, contigs named
+`chr1`...`chr22`, one file with all chromosomes and all samples.
+
+**Step 2. Edit the samplesheet** `data/my-cohort/samplesheet.csv`. Set `sampleset` to the name of the cohort
+(only letters, numbers and hyphens) and `vcf` to the name of the VCF file, relative to the folder of the
+samplesheet:
+
+    sampleset,vcf
+    my-cohort,genotypes.vcf.gz
+
+**Step 3. Edit the parameters** `data/my-cohort/params.yaml`. The template contains the reference panel
+(BCF and MSAV files) and the genetic map prepared as described in [Reference data](#reference-data), the score
+(`pgs_id`), the imputation filter (`min_imputation_r2`) and `run_pgsc_calc`. Paths are relative to the folder
+where `nextflow` is launched. The other parameters have default values (see [Parameters](#parameters)) and can
+be added to the same file.
+
+**Step 4. Launch the pipeline** from the repository folder, with a separate `--outdir` for each run:
+
+    nextflow run main.nf -profile docker -params-file data/my-cohort/params.yaml \
+        --input data/my-cohort/samplesheet.csv --outdir results/my-cohort_PGS003333_r2-0.3
+
+Parameters given on the command line override the ones in the file. See the [Quick start](#quick-start) for
+`-resume` and for cleaning the `work/` folder, and [Requirements](#requirements) for the location of the files
+when using Docker Desktop. The results are described in [Outputs](#outputs). To check the installation before
+using your own data, run the test with the synthetic VCF (see the [Quick start](#quick-start)).
+
 ## Pipeline steps
 
 | Stage | Subworkflow | What it does | Tools |
@@ -275,7 +314,7 @@ and not the variability. Cohorts of more than about 100 samples were not tested.
 
 | Decision | Reason |
 |---|---|
-| Eagle2 + Minimac4 for phasing and imputation | Same engine as the Michigan Imputation Server, which makes the method easy to justify. Beagle is the alternative if needed. |
+| Eagle2 + Minimac4 for phasing and imputation | Same engine as the Michigan Imputation Server. |
 | 1000 Genomes NYGC panel (GRCh38, 3,202 samples) | The largest public panel that can be downloaded and is natively in GRCh38 (no liftOver). TOPMed is only available through a server and HRC is restricted, so neither allows a reproducible local run. |
 | Variants that do not match the panel (`switch`, `flip`) are removed, not corrected | Simpler and safer. If a dataset has a large fraction of them, correcting instead of removing should be reconsidered (`PANEL_CHECK` reports their number). A/T and C/G variants cannot be told apart by strand. |
 | No reference FASTA | The overlap with the panel validates the build indirectly, and array data does not need indel realignment. |
@@ -452,6 +491,7 @@ the mechanics, not the biological meaning of the PRS.
     prepare_panel.nf         second entry point: prepares the reference panel (once per panel)
     nextflow.config          parameters and profiles (test, test_chr22, test_full, docker, conda)
     conf/                    resources per label and arguments of each process
+    assets/                  templates for a new dataset: samplesheet_template.csv, params_template.yaml
     workflows/               PRS_MENDEL: connects the subworkflows
     subworkflows/local/      input_check, preprocess_qc, prepare_imputation, phase_impute,
                              post_imputation_qc, prepare_prs

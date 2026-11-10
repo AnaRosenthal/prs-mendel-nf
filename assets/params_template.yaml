@@ -1,0 +1,17 @@
+# Parameters shared by the runs of one dataset.
+# Usage (from the repository folder):
+#   nextflow run main.nf -profile docker -params-file data/my-cohort/params.yaml \
+#       --input data/my-cohort/samplesheet.csv --outdir results/my-cohort
+# Paths are relative to the folder where nextflow is launched.
+
+# Prepared reference panel and genetic map (see "Reference data" in the README)
+panel_bcf: "references/prepared_panel/bcf/*.bcf.gz"
+panel_msav: "references/prepared_panel/msav/*.msav"
+eagle_map: "references/maps/Eagle_v2.4.1/tables/genetic_map_hg38_withX.txt.gz"
+
+# Score from the PGS Catalog and minimum Minimac4 R2 for imputed variants
+pgs_id: "PGS003333"
+min_imputation_r2: 0.3
+
+# Run pgsc_calc at the end of the pipeline
+run_pgsc_calc: true
